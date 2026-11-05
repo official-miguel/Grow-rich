@@ -1,0 +1,161 @@
+# Grow Rich
+
+> Know what matters. Do what matters. Measure your progress.
+
+A personal productivity app built around a **floating widget** that expands into a full workspace.
+Activities with deadlines, exact-money financial goals, explicit-progress personal goals, and a
+**consistency chain** where one missed required activity makes the whole day red.
+
+To rename the app, change `APP_NAME` in `src/components/layout/providers.tsx` (plus `public/manifest.webmanifest`, `src/app/layout.tsx` metadata).
+
+## Quick start
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+npm test             # 104 tests (domain, SQL + sync on a real Postgres engine, UI)
+npm run typecheck && npm run lint && npm run build
+```
+
+With no environment variables the app runs in **Local Mode** (data in this browser's `localStorage`, nothing
+sent anywhere). With the two Supabase variables set you can also sign in and sync (see "Cloud sync"). Use **Settings → Demo data** (or the Overview
+welcome card) to load a clearly-labelled sample workspace that never mixes with real data.
+
+### Environment variables (optional)
+
+Copy `.env.example` to `.env.local`.
+
+| Variable | Where used | Notes |
+|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | browser | public |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | browser | public; safe because every table has RLS |
+| `SUPABASE_SERVICE_ROLE_KEY` | server only | **never** `NEXT_PUBLIC_`; currently unused by client code |
+
+## Architecture
+
+```
+src/
+  app/(workspace)/…      overview, activities, financial-goals, personal-goals, chain, insights, settings
+  app/(auth)/login       sign-in (active only when Supabase env vars are set)
+  components/ui          Button, Input, Select, Switch, Segmented, Overlay (dialog/drawer), Confirm, Toast, Menu, Progress, Ring, Empty, Skeleton
+  components/widget      FloatingWidget (drag, resize, S/M/L tiers, minimise, expand)
+  components/{activities,goals,consistency,layout}
+  features/              PURE domain rules (no React, no I/O)
+    activities/schedule.ts        recurrence generation, deadline policy, display status
+    consistency/{evaluate,streaks}.ts   day evaluation + streak maths
+    financial-goals/calc.ts       net/remaining/percent, widget goal selection
+    personal-goals/progress.ts    explicit progress rules per measurement type
+    insights/stats.ts
+  lib/
+    dates/                timezone-aware helpers (Intl only; DST-safe)
+    currency/             integer minor units, string parsing, BigInt percentages
+    validation/schemas.ts zod schemas (the same ones run on every mutation)
+    services/             state-in → state-out mutations: activity, financial, goal, consistency, notification, profile, demo
+    store/store.ts        persistence boundary (localStorage), workspaces, tick, cross-tab sync
+    supabase/client.ts    auth client boundary
+supabase/migrations/0001_init.sql   schema + constraints + triggers + atomic functions + RLS
+public/                   manifest, icon, service worker
+tests/
+```
+
+**Single source of truth.** The widget and the full workspace read the same `AppState` through the same
+hooks and mutate it through the same services. Nothing is implemented twice.
+
+**Services are pure** (`(state, input, ctx) → Result`), so the rules are unit-testable without a browser
+and could run unchanged behind a server route. The store is the only place that touches storage: it keeps
+the device copy and, when signed in, hands the same state to the sync engine (see "Cloud sync").
+
+### Product decisions (documented, deliberate)
+
+| Topic | Decision |
+|---|---|
+| **Deadline policy** | An activity's deadline is its **end time**. With no end time, the deadline is **the end of the local day (23:59:59.999)** in the occurrence's own timezone. Starting late never makes something "missed". |
+| **Late completion** | After the deadline a normal completion is refused. The user can record an **audited correction** (reason required). It's flagged everywhere and revises the stored day snapshot (revision +1, audit-logged). |
+| **Locked history** | Occurrences that are completed, cancelled, rescheduled or past their deadline can't be edited, cancelled or rescheduled. So "make it optional" can never erase a miss. |
+| **New activities** | Must start today or later and not already be over, so you can't add a past required activity and instantly (unfairly) redden a day. Gaps from not opening the app are back-filled honestly. |
+| **Neutral days** | Days with no eligible required activity are **neutral**: not green, and they neither extend nor break a streak. Pending/future are ignored. Red resets to 0. |
+| **Streaks** | Always derived from daily results; there is no stored counter. |
+| **Eligible** | required ∧ not cancelled ∧ not rescheduled-away. A rescheduled copy counts on its new date. |
+| **Recurrence** | Occurrences are materialised **60 days ahead** (cap 400, ≤800 per call), idempotently by `(series, slot date)`. Edit scopes: this occurrence / this and future (series split) / entire series, never touching finished occurrences. |
+| **Money** | Integer minor units, parsed from strings (no floats). `1.005 KES` is rejected, not rounded. Percent via BigInt. Currency is locked after the first transaction; **no conversion** anywhere. |
+| **Ledger** | Append-only. Mistakes are fixed by a **reversing adjustment** linked to the original (one reversal each). Idempotency keys stop double-submits. Goals auto-complete at target and re-open if reversed below it; overfunding is preserved. |
+| **Activity → goal** | Completing an activity **never** changes goal progress. A toast offers "Record contribution" / "Log progress" and the user confirms the amount. |
+| **Widget goal** | Active only → pinned → priority → nearest deadline → most recently opened. |
+| **Reminders** | In-app toasts while the app is open; system notifications only if the browser grants permission. No push server exists, so a fully closed browser can't notify. |
+
+### Database (Supabase / Postgres)
+
+`supabase/migrations/0001_init.sql` defines `profiles`, `activities`, `activity_series`, `activity_occurrences`,
+`activity_completions`, `goals`, `goal_milestones`, `financial_transactions`, `progress_entries`,
+`daily_consistency`, `reminders`, `audit_logs` with UUID keys, timestamptz, IANA timezone storage,
+and:
+
+* **RLS on every table**, owner-only. Ledgers/audit are insert+select only; the API role has no UPDATE/DELETE privilege and triggers block everyone else.
+* **Composite FKs `(id, user_id)`** so a row can't reference another user's parent.
+* `UNIQUE(occurrence_id)` on completions (no duplicate completions), partial unique indexes for idempotency keys, one reversal per transaction, one pinned goal per user.
+* Triggers compute `deadline_at` in the occurrence's timezone and reject late non-correction completions.
+* `complete_occurrence()` and `record_transaction()` are atomic and idempotent (the goal row is locked so balance checks are race-free).
+
+`tests/database.test.ts` runs this exact file on an in-process Postgres (PGlite) and verifies constraints,
+triggers, the functions and RLS with two users.
+
+Migrations, in order: `0001_init.sql` (schema, RLS, triggers, atomic functions), `0002_harden_functions.sql` (pinned `search_path`, signup trigger not callable over REST: Supabase advisor fixes), `0003_sync_columns.sql` (`goals.events`, `profiles.prefs`, `audit_logs.client_id`, and a rule letting ON DELETE CASCADE remove append-only rows when an owner deletes their data). `supabase/legacy/drop_legacy_schema.sql` is a one-off used on the project this app was first connected to, which held an older draft schema; a fresh project does not need it.
+
+### Cloud sync
+
+The device copy is the working copy (instant, works offline). When signed in, `src/lib/sync` reconciles it with Supabase in the background:
+
+* **Row space** (`rows.ts`): state ↔ database rows, lossless (tested). The app's "series" is one `activities` + one `activity_series` row with the same id.
+* **Three-way merge** (`merge.ts`): local rows vs remote rows vs `base` (a hash of each row as of the last successful sync). Only-local change → pushed; only-remote → taken; both → newer `updated_at` (higher `revision` for day snapshots); deletions propagate unless the other side edited the row. Repairs what the database would reject: duplicate recurrence slots generated independently on two devices, a second completion for one occurrence, two pinned goals, dangling references.
+* **Offline queue = `base`**: pending work is "rows that differ from `base`", persisted per account in `localStorage`, so it survives reloads and is retried with backoff. Writes are idempotent (upserts / `ON CONFLICT DO NOTHING`), ordered to satisfy foreign keys and the single-pin index.
+* **Never synced**: the demo workspace; reminder fired-state; this browser's notification opt-in.
+* **First sign-in on a browser holding Local Mode data** asks before uploading it; the first sync waits for that answer so uploaded and downloaded data are merged, not overwritten.
+* **Sign-out** pushes pending changes first (refuses if some cannot be sent) and then removes the account's copy from this browser.
+
+#### Deploying and first sign-in (acceptance checklist)
+
+1. Migrations `0001`–`0003` applied (done for the connected project). Run `get_advisors` / the Supabase dashboard linter afterwards.
+2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the publishable key) in `.env.local` and in Vercel → Environment Variables. Never put the service-role key in a `NEXT_PUBLIC_` variable.
+3. Supabase → Authentication → URL Configuration: set the Site URL and add redirect URLs for `http://localhost:3000` and your Vercel domain (the confirmation email links back there). Consider enabling leaked-password protection.
+4. `npm run dev`, open `/login`, create an account, confirm the email, sign in. You should see the "Upload this browser's data?" prompt only if Local Mode data exists. Then: Settings → Account & sync shows "Synced just now"; create an activity and a goal, open the Supabase table editor and confirm the rows appear under your user; open the app in a second browser, sign in, and confirm the same data arrives; go offline, make a change, go online, and confirm it uploads.
+5. `vercel --prod` (or connect the repo). No other build settings are needed (`next build`).
+
+## Testing report
+
+Run `npm test` (the two database suites take a few minutes). Latest run: **104 tests passing** in 9 files.
+
+| Area | What is verified |
+|---|---|
+| Dates/timezones | cross-timezone day boundaries, DST gap (23h day) and fall-back (25h day), month clamping |
+| Money | no float error (0.1+0.2), excess precision rejected, zero-decimal currencies, formatting, BigInt percent |
+| Activities | creation + validation, recurrence (daily/interval/weekly/monthly/until), windowed = filtered-full, bounded generation, gap back-fill, completion, duplicate prevention, late-completion rules, undo, deadline policy, reschedule/cancel + audit, edit scopes (occurrence/future/series), locked history, timezone integrity |
+| Financial | net/remaining/percent, overfunded, decimal precision, zero target, idempotency, over-withdrawal, reversal & reopen, priority + pin selection |
+| Consistency | green, red (single & multiple), red-beats-pending, pending, future, optional, neutral, cancelled, rescheduled, determinism, DST deadline, snapshot revisions on correction, streak rules (neutral/pending/red) |
+| Insights | counts and rates derived from records |
+| SQL (PGlite) | constraints, deadline trigger, idempotent completion/transaction, append-only, auto-complete, RLS isolation, cross-user FK attacks |
+| Sync (in-memory server) | lossless row mapping, upload-once/no-resend, two-device propagation incl. completion and undo, duplicate recurrence slots, single pin across devices, offline queue then recovery, server rejection surfaced |
+| Sync (real migrations, RLS on) | the real adapter + engine push a full demo workspace through every constraint/trigger, a second device reads it back identically, edits/reversals/reschedule/cancel/undo round-trip, two users stay isolated, forged cross-user writes are refused, ledger deletes are refused, account-data deletion cascades |
+| UI (jsdom) | widget clamp/tier maths, dialog a11y (roles, focus trap, Esc, focus return), confirm dialog, form errors, radiogroup/switch semantics, store persistence & demo isolation, validation leaves state untouched |
+
+Also checked by hand in a real browser (dev + production build): widget drag, resize (persisted), S/M/L, expand to workspace, creating/completing an activity (and the reminder toast firing), creating a financial goal and recording `0.1` (stored as `10` minor units), chain calendar, empty states, dark theme, and a 375px mobile layout with no horizontal overflow.
+
+## Known limitations (read this)
+
+1. **Cloud sync is built but has not been exercised end-to-end with a real sign-in.** The sync engine, row mapping, merge and the Supabase adapter are tested against the real migrations on an in-process Postgres with RLS on (`tests/sync-db.test.ts`), and the migrations were applied to a real Supabase project. What has NOT been run: an actual browser sign-in, sign-up email confirmation, and a sync round-trip against the hosted project. Treat the first real sign-in as the acceptance test.
+2. **Sync is client-side, last-writer by row.** Each device keeps a full copy, and the sync runs a three-way merge (see "Cloud sync" above). There are no server routes, so the database does not re-run the business rules on synced rows: it enforces its constraints, triggers and RLS (deadline/correction guard, append-only ledgers, one completion per occurrence, one pin), but not, for example, "withdrawal can't exceed the balance" on a direct insert (the browser enforces that, and the atomic `record_transaction()` function exists for a future server path). There is no realtime push: other devices pick changes up within about a minute, on focus, or via Sync now.
+3. **Account deletion removes the data, not the sign-in.** "Delete all my data" erases the account's rows in the cloud and this device. Removing the Supabase auth user itself needs the service-role key on a server route, which this app deliberately does not hold.
+4. **Reminder delivery state and this browser's notification opt-in are per device** and are not synced.
+3. **Local Mode data lives in one browser profile.** Clearing site data deletes it. Use Settings → Export. Corrupt storage is preserved under a `…:corrupt:<time>` key rather than discarded.
+4. **Notifications** only fire while the app is open (no push infrastructure).
+5. **Offline**: the service worker caches the shell and static assets (production builds only); user data is local so it works offline. Not tested on a deployed origin.
+6. **Browser-driven E2E** (Playwright) is not installed; the UI was exercised manually in a browser and by jsdom tests. No automated cross-browser E2E.
+7. **Widget is in-page**, not an always-on-top desktop window. State/services are UI-independent so a native wrapper (Tauri/Electron) can load the same app.
+8. No import (export is JSON only); no profile image; "Optional image or icon" for financial goals stores an icon name but has no picker UI.
+9. Screen-reader/keyboard support is built in (dialog focus trap, labelled controls, non-colour status icons, keyboard-movable widget) but has not been audited with assistive technology.
+10. Inter loads from Google Fonts; falls back to system fonts offline.
+
+## Remaining work (suggested order)
+
+1. Run the first real sign-in against the hosted project (see "Cloud sync" → acceptance checklist), then optionally: server routes that re-run the services (so the server enforces every rule), Supabase Realtime for instant cross-device updates, and an admin route to delete the auth user.
+2. Playwright E2E for the widget/forms, and an axe pass.
+3. Native desktop wrapper for an always-on-top widget.

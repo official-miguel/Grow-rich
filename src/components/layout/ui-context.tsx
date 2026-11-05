@@ -1,0 +1,73 @@
+"use client";
+
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+
+export interface UIState {
+  activityId: string | null;
+  financialGoalId: string | null;
+  personalGoalId: string | null;
+  chainOpen: boolean;
+  chainDate: string | null;
+  activityForm: { mode: "create" | "edit"; date?: string; occurrenceId?: string; goalId?: string } | null;
+  financialForm: { goalId?: string } | null;
+  personalForm: { goalId?: string } | null;
+  txForm: { goalId: string; type?: "contribution" | "withdrawal" | "adjustment"; amountHint?: number } | null;
+  progressForm: { goalId: string; occurrenceId?: string; suggested?: number } | null;
+}
+
+const EMPTY: UIState = {
+  activityId: null,
+  financialGoalId: null,
+  personalGoalId: null,
+  chainOpen: false,
+  chainDate: null,
+  activityForm: null,
+  financialForm: null,
+  personalForm: null,
+  txForm: null,
+  progressForm: null,
+};
+
+interface UIApi {
+  ui: UIState;
+  openActivity: (id: string) => void;
+  openFinancialGoal: (id: string) => void;
+  openPersonalGoal: (id: string) => void;
+  openChain: (date?: string) => void;
+  openActivityForm: (o?: UIState["activityForm"]) => void;
+  openFinancialForm: (goalId?: string) => void;
+  openPersonalForm: (goalId?: string) => void;
+  openTx: (goalId: string, type?: "contribution" | "withdrawal" | "adjustment") => void;
+  openProgress: (goalId: string, occurrenceId?: string, suggested?: number) => void;
+  close: (key: keyof UIState) => void;
+}
+
+const Ctx = createContext<UIApi | null>(null);
+
+export function UIProvider({ children }: { children: ReactNode }) {
+  const [ui, setUi] = useState<UIState>(EMPTY);
+  const set = useCallback((p: Partial<UIState>) => setUi((s) => ({ ...s, ...p })), []);
+  const api = useMemo<UIApi>(
+    () => ({
+      ui,
+      openActivity: (id) => set({ activityId: id }),
+      openFinancialGoal: (id) => set({ financialGoalId: id }),
+      openPersonalGoal: (id) => set({ personalGoalId: id }),
+      openChain: (date) => set({ chainOpen: true, chainDate: date ?? null }),
+      openActivityForm: (o) => set({ activityForm: o ?? { mode: "create" } }),
+      openFinancialForm: (goalId) => set({ financialForm: { goalId } }),
+      openPersonalForm: (goalId) => set({ personalForm: { goalId } }),
+      openTx: (goalId, type) => set({ txForm: { goalId, type } }),
+      openProgress: (goalId, occurrenceId, suggested) => set({ progressForm: { goalId, occurrenceId, suggested } }),
+      close: (key) => set({ [key]: EMPTY[key] } as Partial<UIState>),
+    }),
+    [ui, set],
+  );
+  return <Ctx.Provider value={api}>{children}</Ctx.Provider>;
+}
+
+export function useUI(): UIApi {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useUI must be used inside UIProvider");
+  return v;
+}

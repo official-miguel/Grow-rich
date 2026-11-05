@@ -1,0 +1,20 @@
+{
+  "name": "Grow Rich",
+  "short_name": "Grow Rich",
+  "description": "Know what matters. Do what matters. Measure your progress.",
+  "start_url": "/overview",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FFFFFF",
+  "theme_color": "#007AFF",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Overview", "url": "/overview" },
+    { "name": "Activities", "url": "/activities" },
+    { "name": "My Chain", "url": "/chain" }
+  ]
+}
