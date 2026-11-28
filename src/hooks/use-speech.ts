@@ -31,7 +31,8 @@ function ctor(): RecCtor | null {
 }
 
 const ERRORS: Record<string, string> = {
-  "not-allowed": "The microphone is blocked. Allow it for this site in your browser settings, then try again.",
+  // Only shown when the person (or their browser policy) has already said no: otherwise the browser asks for permission itself.
+  "not-allowed": "Microphone access is off for this site. Click the lock icon beside the address, allow Microphone, then tap the mic again.",
   "service-not-allowed": "Voice entry is not allowed in this browser right now.",
   "no-speech": "I did not hear anything. Tap the mic and try again.",
   "audio-capture": "No microphone was found.",

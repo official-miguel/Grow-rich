@@ -85,7 +85,7 @@ describe("voice entry", () => {
       await mount();
       fireEvent.click(await screen.findByRole("button", { name: /Speak your activity/ }));
       act(() => live!.onerror!({ error: "not-allowed" }));
-      expect(screen.getAllByRole("alert").some((a) => /microphone is blocked/i.test(a.textContent ?? ""))).toBe(true);
+      expect(screen.getAllByRole("alert").some((a) => /microphone access is off for this site/i.test(a.textContent ?? ""))).toBe(true);
     } finally {
       delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
     }
