@@ -44,6 +44,7 @@ export function defaultProfile(): Profile {
     startInWidgetMode: false,
     showWidgetInWorkspace: false,
     reminders: { enabled: true, defaultMinutes: 10, browser: false },
+    goalDigest: { enabled: true, morning: "08:00", evening: "20:00" },
   };
 }
 

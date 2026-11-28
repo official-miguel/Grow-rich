@@ -1,6 +1,9 @@
 "use client";
 
-import { Bell, Cloud, Download, FlaskConical, Monitor, RefreshCw, Shield, Trash2, User } from "lucide-react";
+import { Bell, Cloud, Download, FlaskConical, Monitor, PictureInPicture2, RefreshCw, Shield, Smartphone, Trash2, User } from "lucide-react";
+import { closePopOut, openPopOut, useCanPopOut, usePopOutOpen } from "@/components/widget/popout";
+import { promptInstall, useInstall } from "@/hooks/use-install";
+import { disablePush, enablePush, isPushConfigured, pushEnabledHere, pushSupport } from "@/lib/push/client";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { SyncBadge } from "@/components/layout/cloud";
@@ -41,6 +44,143 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
   );
 }
 
+function PushSection({ p, prefs }: { p: AppView["state"]["profile"]; prefs: (patch: SimplePrefs) => void }) {
+  const user = useCloudUser();
+  const toast = useToast();
+  const [here, setHere] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setHere(pushEnabledHere()), []);
+  const support = typeof window === "undefined" ? "ok" : pushSupport();
+  const digest = p.goalDigest;
+
+  async function turnOn() {
+    const sb = getSupabase();
+    if (!sb) return;
+    setBusy(true);
+    const r = await enablePush(sb);
+    setBusy(false);
+    if (r.ok) {
+      setHere(true);
+      toast.success("Push notifications are on for this device");
+      return;
+    }
+    const why: Record<string, string> = {
+      "not-configured": "Push isn't configured for this deployment (Firebase keys are missing).",
+      unsupported: "This browser doesn't support push notifications.",
+      "needs-install": "On iPhone and iPad, add Grow Rich to your Home Screen first, then open it from there.",
+      denied: "Notifications are blocked in your browser settings for this site.",
+      dismissed: "Permission wasn't granted.",
+      "no-service-worker": "Push works in the installed or production build (the offline service worker isn't running in development).",
+      failed: `Couldn't turn on push${r.detail ? `: ${r.detail}` : "."}`,
+    };
+    toast.error(why[r.reason]);
+  }
+  async function turnOff() {
+    setBusy(true);
+    await disablePush(getSupabase());
+    setBusy(false);
+    setHere(false);
+    toast.success("Push notifications are off for this device");
+  }
+
+  return (
+    <div className="space-y-4 rounded-xl bg-surface p-4">
+      <div>
+        <p className="text-body font-medium">Push notifications: {here ? "on for this device" : "off"}</p>
+        <p className="text-label text-muted">Delivered by Firebase even when Grow Rich is closed. Needs an account (so the server knows your goals) and permission on each device.</p>
+      </div>
+      {!isPushConfigured() ? (
+        <p className="text-label text-muted">Not configured for this deployment: the Firebase keys aren&apos;t set.</p>
+      ) : !user ? (
+        <p className="text-label text-muted">Sign in (see Account &amp; sync) to enable push.</p>
+      ) : support === "needs-install" ? (
+        <p className="text-label text-muted">On iPhone/iPad, add Grow Rich to your Home Screen and open it from there to enable push.</p>
+      ) : support === "unsupported" ? (
+        <p className="text-label text-muted">This browser doesn&apos;t support push notifications.</p>
+      ) : here ? (
+        <Button variant="secondary" size="sm" onClick={turnOff} loading={busy}>
+          Turn off on this device
+        </Button>
+      ) : (
+        <Button size="sm" onClick={turnOn} loading={busy}>
+          Turn on push notifications
+        </Button>
+      )}
+      <hr className="border-line" />
+      <Switch
+        checked={digest.enabled}
+        onChange={(v) => prefs({ goalDigest: { ...digest, enabled: v } })}
+        label="Goals check-in, morning and evening"
+        description="One notification each time, listing all your active goals from most serious (critical) to least."
+      />
+      {digest.enabled && (
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input label="Morning at" type="time" value={digest.morning} onChange={(e) => e.target.value && prefs({ goalDigest: { ...digest, morning: e.target.value } })} />
+          <Input label="Evening at" type="time" value={digest.evening} onChange={(e) => e.target.value && prefs({ goalDigest: { ...digest, evening: e.target.value } })} />
+        </div>
+      )}
+      <p className="text-label text-muted">Times use your profile timezone ({p.timezone}). Activity reminders are separate and arrive before each activity starts.</p>
+    </div>
+  );
+}
+
+function InstallSection() {
+  const { canPrompt, standalone, ios } = useInstall();
+  const canPop = useCanPopOut();
+  const popped = usePopOutOpen();
+  const toast = useToast();
+
+  async function install() {
+    const r = await promptInstall();
+    if (r === "accepted") toast.success("Installing Grow Rich…");
+  }
+  async function pop() {
+    const r = await openPopOut();
+    if (r === "blocked") toast.error("The browser blocked the pop-out window. Try again from a click.");
+  }
+
+  return (
+    <>
+      <div className="space-y-2">
+        <p className="text-body font-medium">Home screen / desktop app</p>
+        {standalone ? (
+          <p className="text-body text-muted">Grow Rich is installed on this device and opens in its own window.</p>
+        ) : canPrompt ? (
+          <>
+            <p className="text-body text-muted">Add Grow Rich to your home screen or desktop. It opens full-screen like an app and works offline.</p>
+            <Button icon={<Download className="h-4 w-4" />} onClick={install}>
+              Install Grow Rich
+            </Button>
+          </>
+        ) : ios ? (
+          <p className="text-body text-muted">On iPhone or iPad, open this page in Safari, tap the Share button, then choose <b className="text-fg">Add to Home Screen</b>.</p>
+        ) : (
+          <p className="text-body text-muted">
+            In Chrome or Edge, use the install icon at the right of the address bar (or the browser menu → <b className="text-fg">Install app</b>). On Android, use the menu → <b className="text-fg">Add to Home screen</b>.
+          </p>
+        )}
+      </div>
+      <hr className="border-line" />
+      <div className="space-y-2">
+        <p className="text-body font-medium">Floating widget on your laptop</p>
+        {canPop ? (
+          <>
+            <p className="text-body text-muted">Pop the widget out into its own small window that stays on top of your other apps.</p>
+            <Button variant="secondary" icon={<PictureInPicture2 className="h-4 w-4" />} onClick={() => (popped ? closePopOut() : void pop())}>
+              {popped ? "Close pop-out" : "Pop out widget"}
+            </Button>
+          </>
+        ) : (
+          <p className="text-body text-muted">The always-on-top pop-out needs desktop Chrome or Edge. It isn&apos;t available on phones, Safari or Firefox.</p>
+        )}
+      </div>
+      <p className="rounded-xl bg-surface p-3 text-label text-muted">
+        Honest limit: a website can&apos;t place a widget on a phone&apos;s home screen or in the Windows widgets panel. Those need a native app. What you get here is the home-screen icon (installed app) plus the pop-out window on desktop Chrome/Edge.
+      </p>
+    </>
+  );
+}
+
 function AccountSection() {
   const user = useCloudUser();
   const status = useSyncStatus();
@@ -69,6 +209,7 @@ function AccountSection() {
         toast.error(`${r.pending} change${r.pending === 1 ? " hasn't" : "s haven't"} reached your account yet, so you're still signed in. Check your connection and try again.`);
         return;
       }
+      await disablePush(getSupabase()); // this device must stop receiving this account's pushes
       await getSupabase()?.auth.signOut();
       toast.success("Signed out. This browser's copy of your account was removed.");
     } finally {
@@ -228,6 +369,10 @@ function Settings({ app }: { app: AppView }) {
           </Button>
         </Section>
 
+        <Section icon={<Smartphone className="h-5 w-5" />} title="Install & floating widget">
+          <InstallSection />
+        </Section>
+
         <Section icon={<Bell className="h-5 w-5" />} title="Notifications">
           <Switch checked={p.reminders.enabled} onChange={(v) => prefs({ reminders: { ...p.reminders, enabled: v } })} label="Activity reminders" description="In-app reminders appear while Grow Rich is open." />
           <Select label="Default reminder for new activities" value={String(p.reminders.defaultMinutes)} onChange={(e) => prefs({ reminders: { ...p.reminders, defaultMinutes: Number(e.target.value) } })}>
@@ -237,8 +382,9 @@ function Settings({ app }: { app: AppView }) {
               </option>
             ))}
           </Select>
+          <PushSection p={p} prefs={prefs} />
           <div className="rounded-xl bg-surface p-4">
-            <p className="text-body font-medium">Browser notifications: {perm === "granted" && p.reminders.browser ? "on" : perm === "denied" ? "blocked" : perm === "unsupported" ? "not supported" : "off"}</p>
+            <p className="text-body font-medium">Browser notifications:{perm === "granted" && p.reminders.browser ? "on" : perm === "denied" ? "blocked" : perm === "unsupported" ? "not supported" : "off"}</p>
             <p className="mb-3 text-label text-muted">System notifications only appear while the app is open or running in the background of this browser. There is no push server, so a fully closed browser can&apos;t notify you.</p>
             {perm === "granted" && p.reminders.browser ? (
               <Button variant="secondary" size="sm" onClick={() => prefs({ reminders: { ...p.reminders, browser: false } })}>
@@ -318,6 +464,7 @@ function Settings({ app }: { app: AppView }) {
           }
           setDeleting(true);
           try {
+            await disablePush(getSupabase());
             await store.eraseEverything();
             setConfirmDelete(false);
             setTyped("");

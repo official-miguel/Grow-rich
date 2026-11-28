@@ -1,7 +1,8 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
-import { CalendarCheck, ChevronRight, Flame, GripHorizontal, Maximize2, Minus, Plus, Target } from "lucide-react";
+import { CalendarCheck, ChevronRight, Flame, GripHorizontal, Maximize2, Minus, PictureInPicture2, Plus, Target } from "lucide-react";
+import { closePopOut, openPopOut, useCanPopOut, usePopOutOpen } from "./popout";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ActivityRow, useCompleteHandler, useOccurrenceStatus } from "@/components/activities/activity-row";
 import { STATUS_META } from "@/components/consistency/chain-calendar";
@@ -53,6 +54,8 @@ export function FloatingWidget({ onExpand }: { onExpand: () => void }) {
   const resize = useRef<{ sx: number; sy: number; w: number; h: number } | null>(null);
   const [live, setLive] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const mobile = vp.w < 640;
+  const canPop = useCanPopOut();
+  const popped = usePopOutOpen();
 
   const base = clampRect(prefs.x ?? vp.w - prefs.w - 24, prefs.y ?? vp.h - prefs.h - 24, prefs.w, prefs.h, vp.w, vp.h);
   const rect = live ?? base;
@@ -159,6 +162,11 @@ export function FloatingWidget({ onExpand }: { onExpand: () => void }) {
                 { value: "large", label: "L", aria: "Large" },
               ]}
             />
+            {canPop && (
+              <IconButton size="sm" label={popped ? "Close pop-out window" : "Pop out as a floating window"} onClick={() => (popped ? closePopOut() : void openPopOut())}>
+                <PictureInPicture2 className="h-4 w-4" />
+              </IconButton>
+            )}
             <IconButton size="sm" label="Minimize widget" onClick={() => setWidgetPrefs({ collapsed: true })}>
               <Minus className="h-4 w-4" />
             </IconButton>
@@ -214,7 +222,7 @@ function CollapsedBar({ app, onOpen, onExpand }: { app: AppView; onOpen: () => v
 
 // ---------------------------------------------------------------- body
 
-function WidgetBody({ app, tier }: { app: AppView; tier: Tier }) {
+export function WidgetBody({ app, tier }: { app: AppView; tier: Tier }) {
   const d = useDashboard(app);
   const ui = useUI();
   return (

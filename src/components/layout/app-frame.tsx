@@ -6,6 +6,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FloatingWidget } from "@/components/widget/widget";
+import { PopOutPortal } from "@/components/widget/popout-portal";
 import { useApp } from "@/hooks/use-app";
 import { hasStoredWidgetPrefs, setWidgetPrefs, useWidgetPrefs } from "@/hooks/use-widget-prefs";
 import { greetingFor, formatLongDate } from "@/lib/dates";
@@ -82,6 +83,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         )}
       </AnimatePresence>
       {(widgetMode || app.state.profile.showWidgetInWorkspace) && <FloatingWidget onExpand={widgetMode ? expand : () => setWidgetPrefs({ mode: "workspace" })} />}
+      <PopOutPortal />
       <GlobalOverlays />
     </>
   );

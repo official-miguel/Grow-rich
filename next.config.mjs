@@ -1,6 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  // Server-only Firebase Admin SDK: keep it out of the webpack bundle.
+  experimental: { serverComponentsExternalPackages: ["firebase-admin"] },
   async headers() {
     return [
       {

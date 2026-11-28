@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: { default: "Grow Rich", template: "%s · Grow Rich" },
   description: "Know what matters. Do what matters. Measure your progress.",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/icon.svg", apple: "/icon.svg" },
+  icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }] },
   appleWebApp: { capable: true, title: "Grow Rich", statusBarStyle: "default" },
 };
 

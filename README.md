@@ -112,6 +112,23 @@ The device copy is the working copy (instant, works offline). When signed in, `s
 * **First sign-in on a browser holding Local Mode data** asks before uploading it; the first sync waits for that answer so uploaded and downloaded data are merged, not overwritten.
 * **Sign-out** pushes pending changes first (refuses if some cannot be sent) and then removes the account's copy from this browser.
 
+### Push notifications (Firebase Cloud Messaging)
+
+Two kinds, both delivered even when the app is closed:
+
+* **Goals check-in, twice a day.** One notification each morning and evening (default 08:00 and 20:00 in the profile timezone, editable in Settings) that lists **every active goal in one message, most serious first**: priority (critical → high → medium → low), then nearest deadline, then least complete. Each line carries priority, title, percent and due date, e.g. `Critical · Emergency fund — 45% · due in 20 days`. It never stacks (same notification tag) and is sent at most once per slot per local day.
+* **Activity reminders**, N minutes before each activity that has a reminder. Shown only when the app isn't focused (the in-app toast covers that case).
+
+How it works: the browser registers an FCM token (`register_push_token`, owner-only) → a scheduler calls `GET /api/cron/push` every minute with `Authorization: Bearer $CRON_SECRET` → the route asks Postgres which reminders/digests are due (`due_push_reminders`, `due_goal_digests`, locked to the service role), claims each atomically (`push_sent`, `push_digest_sent`), and sends through the Firebase Admin SDK. Delivery is at-most-once. Dead tokens are deleted automatically; sign-out and "delete all my data" remove this device's token.
+
+**To turn it on (needs your Firebase project; none of these values exist in this repo):**
+1. Firebase console → create a project → add a **Web app** → copy `apiKey`, `projectId`, `messagingSenderId`, `appId` into `NEXT_PUBLIC_FIREBASE_*`.
+2. Project settings → Cloud Messaging → **Web Push certificates** → generate a key pair → `NEXT_PUBLIC_FIREBASE_VAPID_KEY`.
+3. Project settings → **Service accounts** → Generate new private key → put the JSON on one line in `FIREBASE_SERVICE_ACCOUNT_JSON` (server env only).
+4. Supabase → Project settings → API → `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (server env only). Set `CRON_SECRET` to a long random string.
+5. Run the schedule every minute. Vercel Cron runs per-minute only on a paid plan (Hobby is once a day), so on Hobby use Supabase `pg_cron` + `pg_net` (`select net.http_get('https://YOUR-DOMAIN/api/cron/push', headers := jsonb_build_object('Authorization','Bearer YOUR_CRON_SECRET'))` on `* * * * *`) or any external pinger.
+6. Deploy over HTTPS (push needs it), install/open the production build, sign in, Settings → Notifications → **Turn on push notifications**. iPhone/iPad only receive web push in the installed Home Screen app. Push does not run in `npm run dev` (the service worker is production-only).
+
 #### Deploying and first sign-in (acceptance checklist)
 
 1. Migrations `0001`–`0003` applied (done for the connected project). Run `get_advisors` / the Supabase dashboard linter afterwards.
@@ -145,11 +162,12 @@ Also checked by hand in a real browser (dev + production build): widget drag, re
 2. **Sync is client-side, last-writer by row.** Each device keeps a full copy, and the sync runs a three-way merge (see "Cloud sync" above). There are no server routes, so the database does not re-run the business rules on synced rows: it enforces its constraints, triggers and RLS (deadline/correction guard, append-only ledgers, one completion per occurrence, one pin), but not, for example, "withdrawal can't exceed the balance" on a direct insert (the browser enforces that, and the atomic `record_transaction()` function exists for a future server path). There is no realtime push: other devices pick changes up within about a minute, on focus, or via Sync now.
 3. **Account deletion removes the data, not the sign-in.** "Delete all my data" erases the account's rows in the cloud and this device. Removing the Supabase auth user itself needs the service-role key on a server route, which this app deliberately does not hold.
 4. **Reminder delivery state and this browser's notification opt-in are per device** and are not synced.
+5. **Push has not been run against a real Firebase project.** The selection logic (what is due, ordering, wording, once-only claims, token ownership, lock-down) is tested on the real migrations and with fakes for Firebase; actual delivery to a phone/browser needs your Firebase keys and an HTTPS deployment, and is unverified. Delivery is at-most-once, so a send that fails after being claimed is not retried. Digests only reflect what has synced to the account.
 3. **Local Mode data lives in one browser profile.** Clearing site data deletes it. Use Settings → Export. Corrupt storage is preserved under a `…:corrupt:<time>` key rather than discarded.
 4. **Notifications** only fire while the app is open (no push infrastructure).
 5. **Offline**: the service worker caches the shell and static assets (production builds only); user data is local so it works offline. Not tested on a deployed origin.
 6. **Browser-driven E2E** (Playwright) is not installed; the UI was exercised manually in a browser and by jsdom tests. No automated cross-browser E2E.
-7. **Widget is in-page**, not an always-on-top desktop window. State/services are UI-independent so a native wrapper (Tauri/Electron) can load the same app.
+7. **No native home-screen widgets.** The app is an installable PWA (icon on the home screen/desktop, standalone window, offline). On desktop Chrome/Edge the widget can also be popped out into an always-on-top Document Picture-in-Picture window (not available on phones, Safari or Firefox). A real Android/iOS home-screen widget or the Windows 11 widgets panel needs a native app; the state/services are UI-independent so a native wrapper (Capacitor/Tauri) could load the same app later. Installing and the pop-out were checked for manifest/icons and compile only, not clicked through in a visible window.
 8. No import (export is JSON only); no profile image; "Optional image or icon" for financial goals stores an icon name but has no picker UI.
 9. Screen-reader/keyboard support is built in (dialog focus trap, labelled controls, non-colour status icons, keyboard-movable widget) but has not been audited with assistive technology.
 10. Inter loads from Google Fonts; falls back to system fonts offline.

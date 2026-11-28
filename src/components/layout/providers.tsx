@@ -8,6 +8,7 @@ import { dueReminders, showBrowserNotification } from "@/lib/services/notificati
 import { formatTime } from "@/lib/dates";
 import { PageSkeleton } from "@/components/ui/misc";
 import { CloudBridge, ImportPrompt } from "./cloud";
+import { listenForInstall } from "@/hooks/use-install";
 
 export const APP_NAME = "Grow Rich"; // Change the name here (plus layout.tsx metadata and public/manifest.webmanifest).
 
@@ -63,6 +64,7 @@ function ServiceWorker() {
 export function Providers({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   useEffect(() => {
+    listenForInstall();
     store.init();
     setReady(true);
   }, []);

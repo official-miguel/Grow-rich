@@ -203,6 +203,8 @@ export interface Profile {
   startInWidgetMode: boolean;
   showWidgetInWorkspace: boolean;
   reminders: { enabled: boolean; defaultMinutes: number; browser: boolean };
+  /** One push notification each morning and evening listing every active goal, most serious first. Local times. */
+  goalDigest: { enabled: boolean; morning: LocalTime; evening: LocalTime };
 }
 
 export type WidgetSize = "small" | "medium" | "large";

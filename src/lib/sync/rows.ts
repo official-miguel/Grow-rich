@@ -123,7 +123,7 @@ export function stateToRows(state: AppState, userId: string): RowSet {
       widget_size: p.defaultWidgetSize,
       reminders_enabled: p.reminders.enabled,
       default_reminder_minutes: p.reminders.defaultMinutes,
-      prefs: { startInWidgetMode: p.startInWidgetMode, showWidgetInWorkspace: p.showWidgetInWorkspace },
+      prefs: { startInWidgetMode: p.startInWidgetMode, showWidgetInWorkspace: p.showWidgetInWorkspace, goalDigest: p.goalDigest },
     },
   ];
 
@@ -283,7 +283,7 @@ const num = (v: unknown) => Number(v);
 export function rowsToState(rows: RowSet, local: AppState): AppState {
   const pr = rows.profile[0];
   const lp = local.profile;
-  const prefs = (pr?.prefs ?? {}) as { startInWidgetMode?: boolean; showWidgetInWorkspace?: boolean };
+  const prefs = (pr?.prefs ?? {}) as { startInWidgetMode?: boolean; showWidgetInWorkspace?: boolean; goalDigest?: AppState["profile"]["goalDigest"] };
   const profile = pr
     ? {
         displayName: str(pr.display_name),
@@ -297,6 +297,7 @@ export function rowsToState(rows: RowSet, local: AppState): AppState {
         defaultWidgetSize: pr.widget_size as AppState["profile"]["defaultWidgetSize"],
         startInWidgetMode: prefs.startInWidgetMode ?? lp.startInWidgetMode,
         showWidgetInWorkspace: prefs.showWidgetInWorkspace ?? lp.showWidgetInWorkspace,
+        goalDigest: { ...lp.goalDigest, ...(prefs.goalDigest ?? {}) },
         reminders: { enabled: !!pr.reminders_enabled, defaultMinutes: num(pr.default_reminder_minutes), browser: lp.reminders.browser },
       }
     : lp;
