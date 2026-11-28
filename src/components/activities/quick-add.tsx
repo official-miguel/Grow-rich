@@ -154,7 +154,7 @@ export function QuickAdd({ app, className, autoFocus, onAdded }: { app: AppView;
       </div>
       {speech.listening && (
         <p role="status" className="text-label text-muted">
-          Listening… say something like &ldquo;Gym tomorrow at six pm every Monday&rdquo;. Your browser&apos;s speech service turns your voice into text.
+          Listening… take your time, like &ldquo;Gym tomorrow at six pm every Monday&rdquo;. I&apos;ll wait through pauses and stop after a few quiet seconds, or tap the square. Your browser&apos;s speech service turns your voice into text.
         </p>
       )}
       {heard && !speech.listening && input && <p className="text-label text-muted">Heard you. Check it below, then press Enter or the arrow to add.</p>}

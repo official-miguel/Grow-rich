@@ -64,7 +64,8 @@ describe("voice entry", () => {
       act(() => live!.onresult!(heard("gym tomorrow at six thirty p.m. every monday", false)));
       expect(box.value).toBe("Gym tomorrow at 6:30pm every monday"); // live while speaking
       act(() => live!.onresult!(heard("gym tomorrow at six thirty p.m. every monday", true)));
-      act(() => live!.onend!());
+      expect(screen.queryByText(/Heard you/)).toBeNull(); // still listening: a pause is not the end
+      fireEvent.click(screen.getByRole("button", { name: /Stop listening/ }));
       expect(screen.getByText("Tomorrow")).toBeTruthy();
       expect(screen.getByText("18:30")).toBeTruthy();
       expect(screen.getByText(/Heard you/)).toBeTruthy();
