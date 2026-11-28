@@ -79,7 +79,9 @@ The app uses the **Trillionaire Designs** brand (the same system as official-mig
 
 Lime fails contrast as text on white, so the app uses lime for fills, bars and the active tab (with ink text on it, as the brand does) and a darker brand green `#1C7F1C` (`text-accent-ink`) for green text and focus rings. Progress bars and rings are lime on a light track and always carry a number beside them.
 
-Desktop: sidebar with the wordmark, a lime pill for the current page, a top bar offering quick add on every page that does not already have it, and **N** to add from anywhere. Mobile: a compact header, a bottom tab bar with a lime marker, and a floating lime **+** (quick add with voice) above it. The layout was checked at 390 px and 1280 px.
+**App-style screens** (inspired by modern shopping and lifestyle apps, mapped onto your day): the home screen is a greeting with your name in the script face, a search-style quick-add bar with a mic, a dark **focus card** (what is next, *Mark done*, one-tap move, streak), round **"Your spaces"** shortcuts tinted with the brand's service colours, the day as **numbered steps** with a dark *Day progress / Complete next* bar, and **goal cards** with a tag (*On track*, *Behind*…) and a ring. Detail screens on a phone are bottom sheets with a grab handle, a round back button, a centred title and a sticky action bar; adding money uses selectable amount pills and a bar that reads *Add · KSh 5,250.00*. The welcome/sign-in screen (`/login`) shows sample cards behind a sheet. The sample cards on it are decorative, not your data. Shared pieces: `src/components/ui/app-bits.tsx`, `.ink-card` and `.eyebrow` in `globals.css`.
+
+Desktop: sidebar with the wordmark, a lime pill for the current page, a top bar offering quick add on every page that does not already have it, and **N** to add from anywhere. Mobile: a floating ink dock (Home, Plan, a lime **+** for quick add with voice in the middle, Money, My Chain) and a round *More* button for the rest. The layout was checked at 390 px and 1280 px.
 
 ### Things the app does for you
 

@@ -1,6 +1,7 @@
 "use client";
 
-import { BarChart3, CalendarDays, ChevronsLeft, ChevronsRight, Flame, LayoutDashboard, Mic, Minimize2, MoreHorizontal, PanelBottomOpen, Plus, Settings, Target, Wallet, WifiOff, X, Zap } from "lucide-react";
+import { BarChart3, CalendarDays, ChevronsLeft, ChevronsRight, Flame, House, LayoutDashboard, LayoutGrid, Mic, Minimize2, Plus, Settings, Target, Wallet, WifiOff, X, Zap } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -30,7 +31,14 @@ const WORKSPACE_NAV = [
   { href: "/insights", label: "Insights", icon: BarChart3 },
 ];
 const PREF_NAV = [{ href: "/settings", label: "Settings", icon: Settings }];
-const MOBILE_PRIMARY = ["/overview", "/activities", "/financial-goals", "/chain"];
+/** The floating dock: four places and, in the middle (href null), quick add. */
+const DOCK: Array<{ href: string | null; label: string; icon: LucideIcon }> = [
+  { href: "/overview", label: "Home", icon: House },
+  { href: "/activities", label: "Plan", icon: CalendarDays },
+  { href: null, label: "Quick add", icon: Plus },
+  { href: "/financial-goals", label: "Money", icon: Wallet },
+  { href: "/chain", label: "My Chain", icon: Flame },
+];
 
 function useOnline() {
   const [online, setOnline] = useState(true);
@@ -51,11 +59,10 @@ function useOnline() {
 export function Shell({ children, onCompact }: { children: ReactNode; onCompact: () => void }) {
   const path = usePathname();
   const [collapsed, setCollapsed] = useState(false);
-  const [more, setMore] = useState(false);
   const online = useOnline();
   const persistError = usePersistError();
   const workspace = useWorkspace();
-  const { openQuickAdd } = useUI();
+  const { ui, close, openQuickAdd, openMore } = useUI();
 
   useEffect(() => {
     try {
@@ -64,7 +71,7 @@ export function Shell({ children, onCompact }: { children: ReactNode; onCompact:
       /* ignore */
     }
   }, []);
-  useEffect(() => setMore(false), [path]);
+  useEffect(() => close("more"), [path]); // eslint-disable-line react-hooks/exhaustive-deps
   const toggle = () =>
     setCollapsed((c) => {
       try {
@@ -138,7 +145,7 @@ export function Shell({ children, onCompact }: { children: ReactNode; onCompact:
             <WifiOff className="h-3.5 w-3.5" aria-hidden /> You&apos;re offline. Everything is stored on this device and keeps working.
           </div>
         )}
-        <header className="sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 border-b border-line bg-bg/85 px-8 backdrop-blur md:flex">
+        <header className={cn("sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 border-b border-line bg-bg/85 px-8 backdrop-blur md:flex", (path.startsWith("/overview") || path.startsWith("/activities")) && "md:hidden")}>
           {/* Overview and Activities carry their own quick-add bar, so the top bar offers one everywhere else. */}
           {path.startsWith("/overview") || path.startsWith("/activities") ? (
             <span />
@@ -157,64 +164,60 @@ export function Shell({ children, onCompact }: { children: ReactNode; onCompact:
           )}
           <SyncBadge showSignIn={false} />
         </header>
-        <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-bg/85 px-4 backdrop-blur md:hidden">
+        <header className={cn("sticky top-0 z-20 flex h-14 items-center justify-between bg-bg/90 px-4 backdrop-blur md:hidden", path.startsWith("/overview") && "hidden")}>
           <Wordmark size="md" />
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
             <SyncBadge showSignIn={false} />
-            <IconButton label="Compact widget" onClick={onCompact}>
-              <PanelBottomOpen className="h-5 w-5" />
+            <IconButton label="More" className="bg-surface" onClick={openMore}>
+              <LayoutGrid className="h-[18px] w-[18px]" />
             </IconButton>
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-28 pt-6 md:px-8 md:pb-12 md:pt-8">
+        <main id="main" className="mx-auto w-full max-w-6xl px-4 pb-32 pt-5 md:px-8 md:pb-12 md:pt-8">
           {children}
         </main>
       </div>
 
-      <nav aria-label="Primary mobile" className="safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg/90 backdrop-blur md:hidden">
-        <ul className="grid grid-cols-5">
-          {WORKSPACE_NAV.filter((n) => MOBILE_PRIMARY.includes(n.href)).map((n) => {
-            const active = path.startsWith(n.href);
-            return (
-              <li key={n.href}>
-                <Link href={n.href} aria-current={active ? "page" : undefined} className={cn("relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium", active ? "font-semibold text-fg" : "text-muted")}>
-                  {active && <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-accent" aria-hidden />}
-                  <n.icon className="h-5 w-5" aria-hidden />
-                  {n.label.replace("Financial Goals", "Money")}
+      {/* Mobile: a floating ink dock. Quick add (with voice) is the lime button in the middle. */}
+      <nav aria-label="Primary mobile" className="fixed inset-x-4 z-30 md:hidden" style={{ bottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
+        <ul className="dock mx-auto flex max-w-sm items-center justify-between rounded-full p-2">
+          {DOCK.map((item) =>
+            item.href === null ? (
+              <li key="add">
+                <button type="button" onClick={openQuickAdd} aria-label="Quick add, with voice" className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-accent text-accent-fg shadow-[0_6px_20px_-4px_rgb(50_205_50_/_0.6)] transition-transform active:scale-95">
+                  <Plus className="h-7 w-7" strokeWidth={2.5} aria-hidden />
+                </button>
+              </li>
+            ) : (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  aria-label={item.label}
+                  aria-current={path.startsWith(item.href) ? "page" : undefined}
+                  className={cn("flex h-12 w-12 items-center justify-center rounded-full transition-colors", path.startsWith(item.href) ? "bg-white text-[#0A0A0A]" : "text-white/65 hover:text-white")}
+                >
+                  <item.icon className="h-[22px] w-[22px]" aria-hidden />
                 </Link>
               </li>
-            );
-          })}
-          <li>
-            <button onClick={() => setMore(true)} aria-label="More" className="flex min-h-[56px] w-full flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-muted">
-              <MoreHorizontal className="h-5 w-5" aria-hidden />
-              More
-            </button>
-          </li>
+            ),
+          )}
         </ul>
       </nav>
-      {!more && (
-        <button
-          type="button"
-          onClick={openQuickAdd}
-          aria-label="Quick add, with voice"
-          className="fixed right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-fg shadow-float transition-transform active:scale-95 md:hidden"
-          style={{ bottom: "calc(4.5rem + env(safe-area-inset-bottom))" }}
-        >
-          <Plus className="h-7 w-7" strokeWidth={2.5} aria-hidden />
-        </button>
-      )}
-      {more && (
+      {ui.more && (
         <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="More navigation">
-          <button className="absolute inset-0 bg-black/40" aria-label="Close menu" onClick={() => setMore(false)} />
-          <div className="safe-bottom absolute inset-x-0 bottom-0 rounded-t-2xl bg-elevated p-4 shadow-float">
-            <div className="mb-2 flex items-center justify-between">
-              <p className="text-card">More</p>
-              <IconButton label="Close" onClick={() => setMore(false)}>
+          <button className="absolute inset-0 bg-black/50" aria-label="Close menu" onClick={() => close("more")} />
+          <div className="safe-bottom absolute inset-x-0 bottom-0 rounded-t-[28px] bg-elevated p-5 shadow-float">
+            <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-line" aria-hidden />
+            <div className="mb-3 flex items-center justify-between">
+              <Wordmark size="md" />
+              <IconButton label="Close" className="bg-surface" onClick={() => close("more")}>
                 <X className="h-5 w-5" />
               </IconButton>
             </div>
-            <div className="space-y-1">{[...WORKSPACE_NAV.filter((n) => !MOBILE_PRIMARY.includes(n.href)), ...PREF_NAV].map((n) => link(n, true))}</div>
+            <div className="space-y-1">{[...WORKSPACE_NAV, ...PREF_NAV].map((n) => link(n, true))}</div>
+            <Button variant="secondary" className="mt-4 w-full" icon={<Minimize2 className="h-4 w-4" />} onClick={() => (close("more"), onCompact())}>
+              Compact widget
+            </Button>
           </div>
         </div>
       )}

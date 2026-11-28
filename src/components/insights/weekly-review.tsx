@@ -25,12 +25,18 @@ export function WeeklyReviewCard({ app }: { app: AppView }) {
   const day = (d: string) => weekdayName(weekdayOf(d), true);
   return (
     <Card className="p-5" aria-label="Last week's review">
-      <div className="mb-2 flex items-start justify-between gap-3">
-        <div>
-          <p className="text-label font-semibold uppercase tracking-wide text-muted">
-            Last week · {app.fmtDate(review.weekStart, { year: false })} – {app.fmtDate(review.weekEnd, { year: false })}
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-4">
+          <p className="shrink-0 text-[44px] font-bold leading-none tracking-tight tabular">
+            {Math.round(review.rate)}
+            <span className="text-[22px] text-muted">%</span>
           </p>
-          <p className="mt-1 text-card">{review.headline}</p>
+          <div className="min-w-0">
+            <p className="eyebrow text-muted">
+              Last week · {app.fmtDate(review.weekStart, { year: false })} – {app.fmtDate(review.weekEnd, { year: false })}
+            </p>
+            <p className="mt-1 text-body font-semibold">{review.headline}</p>
+          </div>
         </div>
         <IconButton
           label="Got it, hide until next week"

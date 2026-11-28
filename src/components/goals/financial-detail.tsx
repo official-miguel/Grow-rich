@@ -90,11 +90,11 @@ export function FinancialGoalDetail({ app }: { app: AppView }) {
             <div className="flex items-end justify-between gap-2">
               <div>
                 <p className="text-label text-muted">Saved</p>
-                <p className="text-figure tabular">{app.fmtMoney(p.netMinor, cur)}</p>
+                <p className="whitespace-nowrap text-[28px] font-bold leading-9 tracking-tight tabular sm:text-figure">{app.fmtMoney(p.netMinor, cur)}</p>
               </div>
               <div className="text-right">
                 <p className="text-label text-muted">Target</p>
-                <p className="text-card tabular">{app.fmtMoney(goal.targetMinor!, cur)}</p>
+                <p className="whitespace-nowrap text-body font-semibold tabular sm:text-card">{app.fmtMoney(goal.targetMinor!, cur)}</p>
               </div>
             </div>
             <div className="mt-3">

@@ -10,6 +10,7 @@ import { useActions } from "@/hooks/use-actions";
 import type { AppView } from "@/hooks/use-app";
 import { CURRENCIES, minorToDecimalString, parseMoney } from "@/lib/currency";
 import { txsForGoal, financialProgress, goalPace } from "@/features/financial-goals/calc";
+import { cn } from "@/lib/cn";
 import type { Priority } from "@/types";
 
 export const GOAL_CATEGORIES = ["General", "Equipment", "Home", "Travel", "Education", "Safety", "Vehicle", "Business", "Other"];
@@ -162,6 +163,9 @@ export function TransactionForm({ app }: { app: AppView }) {
     if (progress.remainingMinor > 0 && !quick.some((q) => q.minor === progress.remainingMinor)) quick.push({ label: "The rest", minor: progress.remainingMinor });
   }
 
+  const typed = parseMoney(amount, cur);
+  const recordLabel = typed ? `${type === "withdrawal" ? "Withdraw" : type === "adjustment" ? "Adjust" : "Add"} · ${app.fmtMoney(Math.abs(typed), cur)}` : "Record";
+
   function submit(e: React.FormEvent) {
     e.preventDefault();
     const minor = parseMoney(amount, cur);
@@ -192,8 +196,8 @@ export function TransactionForm({ app }: { app: AppView }) {
           <Button variant="ghost" onClick={() => close("txForm")}>
             Cancel
           </Button>
-          <Button type="submit" form="tx-form">
-            Record
+          <Button type="submit" form="tx-form" variant="ink">
+            {recordLabel}
           </Button>
         </>
       }
@@ -215,16 +219,20 @@ export function TransactionForm({ app }: { app: AppView }) {
         </div>
         {quick.length > 0 && (
           <div className="-mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Suggested amounts">
-            {quick.map((q) => (
-              <button
-                key={q.label}
-                type="button"
-                onClick={() => (setAmount(minorToDecimalString(q.minor, cur)), setErrors({}))}
-                className="rounded-full border border-line bg-surface px-2.5 py-1 text-label text-fg transition-colors hover:border-accent hover:text-accent-ink"
-              >
-                {q.label} <span className="tabular text-muted">{app.fmtMoney(q.minor, cur)}</span>
-              </button>
-            ))}
+            {quick.map((q) => {
+              const chosen = amount === minorToDecimalString(q.minor, cur);
+              return (
+                <button
+                  key={q.label}
+                  type="button"
+                  aria-pressed={chosen}
+                  onClick={() => (setAmount(minorToDecimalString(q.minor, cur)), setErrors({}))}
+                  className={cn("rounded-full border px-3 py-1.5 text-label font-medium transition-colors", chosen ? "border-fg bg-fg text-bg" : "border-line bg-bg text-fg hover:border-fg/40")}
+                >
+                  <span className={chosen ? "text-white" : "text-fg"}>{q.label}</span> <span className={cn("tabular", chosen ? "text-white/70" : "text-muted")}>{app.fmtMoney(q.minor, cur)}</span>
+                </button>
+              );
+            })}
           </div>
         )}
         <Input label="Date" type="date" max={app.today} value={date} onChange={(e) => setDate(e.target.value)} error={errors.date} />

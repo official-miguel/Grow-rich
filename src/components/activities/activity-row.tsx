@@ -68,7 +68,7 @@ export function useCompleteHandler(app: AppView, method: "widget" | "manual") {
 }
 
 /** One tap from any row: move it to a sensible slot, or pick your own date and time. */
-export function RescheduleMenu({ app, o }: { app: AppView; o: Occurrence }) {
+export function RescheduleMenu({ app, o, onInk }: { app: AppView; o: Occurrence; /** For use on the ink hero card. */ onInk?: boolean }) {
   const actions = useActions();
   const toast = useToast();
   const ui = useUI();
@@ -84,7 +84,7 @@ export function RescheduleMenu({ app, o }: { app: AppView; o: Occurrence }) {
   return (
     <Menu
       trigger={(p) => (
-        <IconButton label={`Reschedule ${o.title}`} {...p}>
+        <IconButton label={`Reschedule ${o.title}`} className={onInk ? "h-11 w-11 bg-white/10 text-white hover:bg-white/20 hover:text-white md:h-11 md:w-11" : undefined} {...p}>
           <CalendarClock className="h-4 w-4" aria-hidden />
         </IconButton>
       )}

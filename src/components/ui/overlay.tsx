@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { X } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button, IconButton } from "./button";
@@ -100,25 +100,32 @@ export function Overlay({ open, onClose, title, description, children, footer, s
               transition={{ duration: dur, ease: [0.2, 0.8, 0.2, 1] }}
               className={cn(
                 "pointer-events-auto flex w-full flex-col bg-elevated shadow-float outline-none",
-                drawer ? "h-full sm:max-w-md sm:rounded-l-2xl" : cn("max-h-[92vh] rounded-t-2xl sm:rounded-2xl", width),
+                drawer ? "h-full rounded-t-[28px] sm:max-w-md sm:rounded-l-2xl sm:rounded-tr-none" : cn("max-h-[92vh] rounded-t-[28px] sm:rounded-2xl", width),
               )}
             >
-              <header className="flex items-start justify-between gap-3 px-6 pt-6 pb-3">
-                <div className="min-w-0">
-                  <h2 id={titleId} className="text-card truncate">
+              {/* Phones: a sheet with a grab handle, a round back button on the left, the title centred and actions on the right. */}
+              <div className="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-line sm:hidden" aria-hidden />
+              <header className="grid grid-cols-[auto,1fr,auto] items-center gap-3 px-4 pb-2 pt-3 sm:flex sm:items-start sm:justify-between sm:px-6 sm:pb-3 sm:pt-6">
+                <IconButton label="Back" className="h-10 w-10 bg-surface sm:hidden" onClick={onClose}>
+                  <ChevronLeft className="h-5 w-5" />
+                </IconButton>
+                <div className="min-w-0 text-center sm:text-left">
+                  <h2 id={titleId} className="truncate text-[17px] font-bold leading-6 tracking-tight sm:text-card">
                     {title}
                   </h2>
-                  {description && <p className="mt-0.5 text-body text-muted">{description}</p>}
+                  {description && <p className="mt-0.5 text-label text-muted sm:text-body">{description}</p>}
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex min-w-10 items-center justify-end gap-1">
                   {headerExtra}
-                  <IconButton label="Close" onClick={onClose}>
+                  <IconButton label="Close" className="hidden sm:inline-flex" onClick={onClose}>
                     <X className="h-5 w-5" />
                   </IconButton>
                 </div>
               </header>
-              <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-6 pb-4">{children}</div>
-              {footer && <footer className="safe-bottom flex flex-wrap items-center justify-end gap-2 border-t border-line px-6 py-4">{footer}</footer>}
+              <div className="scroll-thin min-h-0 flex-1 overflow-y-auto px-4 pb-4 sm:px-6">{children}</div>
+              {footer && (
+                <footer className="safe-bottom flex flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3 max-sm:[&>*]:min-w-[40%] max-sm:[&>*]:flex-1 max-sm:[&>*:last-child]:basis-full sm:px-6 sm:py-4">{footer}</footer>
+              )}
             </motion.div>
           </div>
         </div>

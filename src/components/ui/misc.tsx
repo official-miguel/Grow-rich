@@ -44,20 +44,20 @@ export function ProgressBar({ value, tone = "accent", label, height = 8 }: { val
   );
 }
 
-export function Ring({ value, size = 56, stroke = 6, children, label, tone = "accent" }: { value: number; size?: number; stroke?: number; children?: ReactNode; label: string; tone?: "accent" | "success" }) {
+export function Ring({ value, size = 56, stroke = 6, children, label, tone = "accent", onInk }: { value: number; size?: number; stroke?: number; children?: ReactNode; label: string; tone?: "accent" | "success"; /** Draw for a dark (ink) surface: pale track, lime arc, white text. */ onInk?: boolean }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const pct = Math.max(0, Math.min(100, value));
   return (
     <div role="progressbar" aria-label={label} aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} className="-rotate-90" aria-hidden>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgb(var(--line))" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={onInk ? "rgb(255 255 255 / 0.2)" : "rgb(var(--line))"} strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={tone === "success" ? "rgb(var(--success))" : "rgb(var(--accent))"}
+          stroke={onInk ? "#32CD32" : tone === "success" ? "rgb(var(--success))" : "rgb(var(--accent))"}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
@@ -65,7 +65,7 @@ export function Ring({ value, size = 56, stroke = 6, children, label, tone = "ac
           style={{ transition: "stroke-dashoffset 500ms cubic-bezier(.2,.8,.2,1)" }}
         />
       </svg>
-      <div className="absolute inset-0 flex items-center justify-center text-label font-semibold tabular">{children}</div>
+      <div className={cn("absolute inset-0 flex items-center justify-center text-label font-semibold tabular", onInk && "text-white")}>{children}</div>
     </div>
   );
 }

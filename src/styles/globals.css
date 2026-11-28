@@ -127,3 +127,56 @@ input[type="time"] {
 .safe-bottom {
   padding-bottom: max(env(safe-area-inset-bottom), 0px);
 }
+
+/* ------------------------------------------------------------------
+   App-feel pieces (brand: ink + lime, Inter, mono eyebrows)
+------------------------------------------------------------------- */
+/* Small tracked uppercase label above a heading: "TODAY'S FOCUS", "NEXT UP". */
+.eyebrow {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* The ink hero card: always the brand ink (also in dark mode), with a soft lime glow and a fine dot grid. */
+.ink-card {
+  position: relative;
+  background-color: #0a0a0a;
+  color: #fff;
+}
+/* Decoration for ink surfaces: a fine dot grid and a soft lime glow, clipped to the card's rounded corners. */
+.ink-fx {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 1px 1px, rgb(255 255 255 / 0.07) 1px, transparent 0);
+  background-size: 22px 22px;
+}
+.ink-fx::before {
+  content: "";
+  position: absolute;
+  right: -72px;
+  top: -72px;
+  width: 260px;
+  height: 260px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgb(50 205 50 / 0.42), transparent 68%);
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+}
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Floating dock (mobile nav) */
+.dock {
+  background: #0a0a0a;
+  box-shadow: 0 18px 40px -10px rgb(0 0 0 / 0.55), 0 0 0 1px rgb(255 255 255 / 0.06);
+}
