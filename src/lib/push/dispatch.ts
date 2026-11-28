@@ -3,10 +3,11 @@
  * Firebase and the tests wire in-memory fakes. Delivery is at-most-once: a reminder/digest is claimed before it is sent.
  */
 import { buildGoalDigest, type DigestGoalRow, type DigestSlot } from "./digest";
+import { buildDayRisk, type RiskItemRow } from "./risk";
 
 export interface PushMessage {
-  /** "reminder" is suppressed by the service worker while the app is focused (the in-app toast covers it); "digest" always shows. */
-  kind: "reminder" | "digest";
+  /** "reminder" is suppressed by the service worker while the app is focused (the in-app toast covers it); "digest" and "risk" always show. */
+  kind: "reminder" | "digest" | "risk";
   title: string;
   body: string;
   url: string;
@@ -33,6 +34,14 @@ export interface DigestDueRow {
   token: string;
 }
 
+export interface RiskDueRow {
+  user_id: string;
+  timezone: string;
+  local_day: string;
+  time_format: string;
+  token: string;
+}
+
 export type SendResult = "ok" | "invalid-token" | "error";
 
 export interface DispatchDeps {
@@ -42,6 +51,9 @@ export interface DispatchDeps {
   dueDigests(now: Date): Promise<DigestDueRow[]>;
   claimDigest(userId: string, localDay: string, slot: DigestSlot): Promise<boolean>;
   digestGoals(userId: string): Promise<DigestGoalRow[]>;
+  dueRisks(now: Date): Promise<RiskDueRow[]>;
+  claimRisk(userId: string, localDay: string): Promise<boolean>;
+  riskItems(userId: string, localDay: string, now: Date): Promise<RiskItemRow[]>;
   send(token: string, msg: PushMessage): Promise<SendResult>;
   dropToken(token: string): Promise<void>;
 }
@@ -49,6 +61,7 @@ export interface DispatchDeps {
 export interface DispatchResult {
   reminders: { due: number; sent: number; failed: number };
   digests: { due: number; sent: number; failed: number; skippedNoGoals: number };
+  risks: { due: number; sent: number; failed: number; skippedNothingOpen: number };
   droppedTokens: number;
   errors: string[];
 }
@@ -68,6 +81,7 @@ export async function dispatch(deps: DispatchDeps): Promise<DispatchResult> {
   const res: DispatchResult = {
     reminders: { due: 0, sent: 0, failed: 0 },
     digests: { due: 0, sent: 0, failed: 0, skippedNoGoals: 0 },
+    risks: { due: 0, sent: 0, failed: 0, skippedNothingOpen: 0 },
     droppedTokens: 0,
     errors: [],
   };
@@ -131,6 +145,33 @@ export async function dispatch(deps: DispatchDeps): Promise<DispatchResult> {
     }
   } catch (e) {
     res.errors.push(`digests: ${(e as Error).message}`);
+  }
+
+  // ---- day at risk (ONE notification per user per local day, only while required activities are still open)
+  try {
+    const rows = await deps.dueRisks(now);
+    const groups = new Map<string, RiskDueRow[]>();
+    for (const r of rows) groups.set(`${r.user_id}|${r.local_day}`, [...(groups.get(`${r.user_id}|${r.local_day}`) ?? []), r]);
+    res.risks.due = groups.size;
+    for (const g of groups.values()) {
+      const head = g[0];
+      try {
+        if (!(await deps.claimRisk(head.user_id, head.local_day))) continue;
+        const fmt = (iso: string) => localTime(iso, head.timezone, head.time_format === "12h" ? "12h" : "24h");
+        const risk = buildDayRisk(await deps.riskItems(head.user_id, head.local_day, now), fmt);
+        if (!risk) {
+          res.risks.skippedNothingOpen++; // finished between the query and the claim: nothing to warn about
+          continue;
+        }
+        const msg: PushMessage = { kind: "risk", title: risk.title, body: risk.body, url: "/overview", tag: "day-risk" };
+        (await deliver(g.map((x) => x.token), msg)) ? res.risks.sent++ : res.risks.failed++;
+      } catch (e) {
+        res.risks.failed++;
+        res.errors.push(`risk: ${(e as Error).message}`);
+      }
+    }
+  } catch (e) {
+    res.errors.push(`risks: ${(e as Error).message}`);
   }
 
   return res;

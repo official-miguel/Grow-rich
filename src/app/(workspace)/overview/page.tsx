@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarPlus, ChevronRight, Flame, Plus, Sparkles, Trophy, Wallet } from "lucide-react";
+import { QuickAdd } from "@/components/activities/quick-add";
 import { ActivityRow } from "@/components/activities/activity-row";
 import { STATUS_META } from "@/components/consistency/chain-calendar";
 import { useUI } from "@/components/layout/ui-context";
@@ -35,6 +36,8 @@ function Overview({ app }: { app: NonNullable<ReturnType<typeof useApp>> }) {
           </Button>
         }
       />
+
+      <QuickAdd app={app} className="mb-6" />
 
       {d.isEmpty && (
         <Card className="mb-6 flex flex-col items-start gap-3 bg-accent/5 p-6 sm:flex-row sm:items-center sm:justify-between">

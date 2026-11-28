@@ -13,7 +13,7 @@ To rename the app, change `APP_NAME` in `src/components/layout/providers.tsx` (p
 ```bash
 npm install
 npm run dev          # http://localhost:3000
-npm test             # 104 tests (domain, SQL + sync on a real Postgres engine, UI)
+npm test             # 158 tests (domain, SQL + sync + push on a real Postgres engine, UI)
 npm run typecheck && npm run lint && npm run build
 ```
 
@@ -65,6 +65,14 @@ hooks and mutate it through the same services. Nothing is implemented twice.
 and could run unchanged behind a server route. The store is the only place that touches storage: it keeps
 the device copy and, when signed in, hands the same state to the sync engine (see "Cloud sync").
 
+### Quick add and repeating things
+
+The bar at the top of Overview, Activities and the large widget adds an activity from one line, and shows what it understood as chips before anything is created:
+
+`Gym 6-7pm every mon wed fri !high remind 15m @Fitness` · `Call bank tomorrow 10am` · `Run 6am for 45m daily` · `Report fri !critical` · `Rent monthly optional`
+
+Time (`6pm`, `18:30`, `6-7pm`, `at 6`, `for 2h`), date (`today`, `tomorrow`, `fri`, `next fri`, `2026-12-01`), repeat (`daily`, `weekdays`, `weekly`, `monthly`, `every mon wed`), `optional`/`required`, `!critical|high|medium|low`, `remind 10m`/`no reminder`, `@place`. No end time means the normal deadline rule (end of day), not a one-hour block. A bare `at 6` reads 1–6 as evening and 7–11 as morning; say `7pm` to be explicit. Typing a title also offers **earlier activities to repeat**: pick one and it keeps its time, length, priority, place, reminder and repeat, and anything else you type overrides it. A finished or missed one-off activity has **Do again tomorrow**. The parser is `src/features/activities/quick-add.ts` (pure, tested); creation goes through the same `createActivity` rules as the full form.
+
 ### Product decisions (documented, deliberate)
 
 | Topic | Decision |
@@ -114,12 +122,13 @@ The device copy is the working copy (instant, works offline). When signed in, `s
 
 ### Push notifications (Firebase Cloud Messaging)
 
-Two kinds, both delivered even when the app is closed:
+Three kinds, all delivered even when the app is closed:
 
 * **Goals check-in, twice a day.** One notification each morning and evening (default 08:00 and 20:00 in the profile timezone, editable in Settings) that lists **every active goal in one message, most serious first**: priority (critical → high → medium → low), then nearest deadline, then least complete. Each line carries priority, title, percent and due date, e.g. `Critical · Emergency fund — 45% · due in 20 days`. It never stacks (same notification tag) and is sent at most once per slot per local day.
+* **Day at risk**, once per local day (default 21:00, editable in Settings, can be switched off). Sent **only while required activities are still open**, so it is silent on a finished or empty day. It lists what is open with its deadline and says what is at stake, e.g. `Your 14-day chain breaks if they stay open tonight.` The streak shown is counted from the synced daily results (green days since the last red, neutral days ignored). Same tag every day, claimed once per user per local day (`push_risk_sent`).
 * **Activity reminders**, N minutes before each activity that has a reminder. Shown only when the app isn't focused (the in-app toast covers that case).
 
-How it works: the browser registers an FCM token (`register_push_token`, owner-only) → a scheduler calls `GET /api/cron/push` every minute with `Authorization: Bearer $CRON_SECRET` → the route asks Postgres which reminders/digests are due (`due_push_reminders`, `due_goal_digests`, locked to the service role), claims each atomically (`push_sent`, `push_digest_sent`), and sends through the Firebase Admin SDK. Delivery is at-most-once. Dead tokens are deleted automatically; sign-out and "delete all my data" remove this device's token.
+How it works: the browser registers an FCM token (`register_push_token`, owner-only) → a scheduler calls `GET /api/cron/push` every minute with `Authorization: Bearer $CRON_SECRET` → the route asks Postgres which reminders/digests are due (`due_push_reminders`, `due_goal_digests`, `due_day_risks`, locked to the service role), claims each atomically (`push_sent`, `push_digest_sent`, `push_risk_sent`), and sends through the Firebase Admin SDK. Delivery is at-most-once. Dead tokens are deleted automatically; sign-out and "delete all my data" remove this device's token.
 
 **To turn it on (needs your Firebase project; none of these values exist in this repo):**
 1. Firebase console → create a project → add a **Web app** → copy `apiKey`, `projectId`, `messagingSenderId`, `appId` into `NEXT_PUBLIC_FIREBASE_*`.
@@ -131,7 +140,7 @@ How it works: the browser registers an FCM token (`register_push_token`, owner-o
 
 #### Deploying and first sign-in (acceptance checklist)
 
-1. Migrations `0001`–`0003` applied (done for the connected project). Run `get_advisors` / the Supabase dashboard linter afterwards.
+1. Migrations `0001`–`0005` applied (`0001`–`0003` are done for the connected project; `0004` push and `0005` day-at-risk still need applying). Run `get_advisors` / the Supabase dashboard linter afterwards.
 2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the publishable key) in `.env.local` and in Vercel → Environment Variables. Never put the service-role key in a `NEXT_PUBLIC_` variable.
 3. Supabase → Authentication → URL Configuration: set the Site URL and add redirect URLs for `http://localhost:3000` and your Vercel domain (the confirmation email links back there). Consider enabling leaked-password protection.
 4. `npm run dev`, open `/login`, create an account, confirm the email, sign in. You should see the "Upload this browser's data?" prompt only if Local Mode data exists. Then: Settings → Account & sync shows "Synced just now"; create an activity and a goal, open the Supabase table editor and confirm the rows appear under your user; open the app in a second browser, sign in, and confirm the same data arrives; go offline, make a change, go online, and confirm it uploads.
@@ -139,7 +148,7 @@ How it works: the browser registers an FCM token (`register_push_token`, owner-o
 
 ## Testing report
 
-Run `npm test` (the two database suites take a few minutes). Latest run: **104 tests passing** in 9 files.
+Run `npm test` (the two database suites take a few minutes). Latest run: **158 tests passing** in 15 files.
 
 | Area | What is verified |
 |---|---|
@@ -150,6 +159,8 @@ Run `npm test` (the two database suites take a few minutes). Latest run: **104 t
 | Consistency | green, red (single & multiple), red-beats-pending, pending, future, optional, neutral, cancelled, rescheduled, determinism, DST deadline, snapshot revisions on correction, streak rules (neutral/pending/red) |
 | Insights | counts and rates derived from records |
 | SQL (PGlite) | constraints, deadline trigger, idempotent completion/transaction, append-only, auto-complete, RLS isolation, cross-user FK attacks |
+| Push selection (PGlite + fakes) | due reminders/digests/day-at-risk by the user's local time, bad timezones/times skipped, once-only claims, token ownership, server-only lock-down, day-at-risk only while required work is open and with the right streak |
+| Quick add | every syntax form above, numbers in titles left alone, impossible dates ignored, results pass the real schema, templates keep time/length, the bar in jsdom (preview, create, refuse, repeat) |
 | Sync (in-memory server) | lossless row mapping, upload-once/no-resend, two-device propagation incl. completion and undo, duplicate recurrence slots, single pin across devices, offline queue then recovery, server rejection surfaced |
 | Sync (real migrations, RLS on) | the real adapter + engine push a full demo workspace through every constraint/trigger, a second device reads it back identically, edits/reversals/reschedule/cancel/undo round-trip, two users stay isolated, forged cross-user writes are refused, ledger deletes are refused, account-data deletion cascades |
 | UI (jsdom) | widget clamp/tier maths, dialog a11y (roles, focus trap, Esc, focus return), confirm dialog, form errors, radiogroup/switch semantics, store persistence & demo isolation, validation leaves state untouched |
@@ -162,15 +173,15 @@ Also checked by hand in a real browser (dev + production build): widget drag, re
 2. **Sync is client-side, last-writer by row.** Each device keeps a full copy, and the sync runs a three-way merge (see "Cloud sync" above). There are no server routes, so the database does not re-run the business rules on synced rows: it enforces its constraints, triggers and RLS (deadline/correction guard, append-only ledgers, one completion per occurrence, one pin), but not, for example, "withdrawal can't exceed the balance" on a direct insert (the browser enforces that, and the atomic `record_transaction()` function exists for a future server path). There is no realtime push: other devices pick changes up within about a minute, on focus, or via Sync now.
 3. **Account deletion removes the data, not the sign-in.** "Delete all my data" erases the account's rows in the cloud and this device. Removing the Supabase auth user itself needs the service-role key on a server route, which this app deliberately does not hold.
 4. **Reminder delivery state and this browser's notification opt-in are per device** and are not synced.
-5. **Push has not been run against a real Firebase project.** The selection logic (what is due, ordering, wording, once-only claims, token ownership, lock-down) is tested on the real migrations and with fakes for Firebase; actual delivery to a phone/browser needs your Firebase keys and an HTTPS deployment, and is unverified. Delivery is at-most-once, so a send that fails after being claimed is not retried. Digests only reflect what has synced to the account.
-3. **Local Mode data lives in one browser profile.** Clearing site data deletes it. Use Settings → Export. Corrupt storage is preserved under a `…:corrupt:<time>` key rather than discarded.
-4. **Notifications** only fire while the app is open (no push infrastructure).
-5. **Offline**: the service worker caches the shell and static assets (production builds only); user data is local so it works offline. Not tested on a deployed origin.
-6. **Browser-driven E2E** (Playwright) is not installed; the UI was exercised manually in a browser and by jsdom tests. No automated cross-browser E2E.
-7. **No native home-screen widgets.** The app is an installable PWA (icon on the home screen/desktop, standalone window, offline). On desktop Chrome/Edge the widget can also be popped out into an always-on-top Document Picture-in-Picture window (not available on phones, Safari or Firefox). A real Android/iOS home-screen widget or the Windows 11 widgets panel needs a native app; the state/services are UI-independent so a native wrapper (Capacitor/Tauri) could load the same app later. Installing and the pop-out were checked for manifest/icons and compile only, not clicked through in a visible window.
-8. No import (export is JSON only); no profile image; "Optional image or icon" for financial goals stores an icon name but has no picker UI.
-9. Screen-reader/keyboard support is built in (dialog focus trap, labelled controls, non-colour status icons, keyboard-movable widget) but has not been audited with assistive technology.
-10. Inter loads from Google Fonts; falls back to system fonts offline.
+5. **Push has not been run against a real Firebase project.** The selection logic (what is due, ordering, wording, once-only claims, token ownership, lock-down) is tested on the real migrations and with fakes for Firebase; actual delivery to a phone/browser needs your Firebase keys and an HTTPS deployment, and is unverified. Delivery is at-most-once, so a send that fails after being claimed is not retried. Digests and the day-at-risk warning only reflect what has synced to the account.
+6. **Local Mode data lives in one browser profile.** Clearing site data deletes it. Use Settings → Export. Corrupt storage is preserved under a `…:corrupt:<time>` key rather than discarded.
+7. **In-app reminder toasts** only fire while the app is open; closed-app delivery is the push section above, once configured.
+8. **Offline**: the service worker caches the shell and static assets (production builds only); user data is local so it works offline. Not tested on a deployed origin.
+9. **Browser-driven E2E** (Playwright) is not installed; the UI was exercised manually in a browser and by jsdom tests. No automated cross-browser E2E.
+10. **No native home-screen widgets.** The app is an installable PWA (icon on the home screen/desktop, standalone window, offline). On desktop Chrome/Edge the widget can also be popped out into an always-on-top Document Picture-in-Picture window (not available on phones, Safari or Firefox). A real Android/iOS home-screen widget or the Windows 11 widgets panel needs a native app; the state/services are UI-independent so a native wrapper (Capacitor/Tauri) could load the same app later. Installing and the pop-out were checked for manifest/icons and compile only, not clicked through in a visible window.
+11. No import (export is JSON only); no profile image; "Optional image or icon" for financial goals stores an icon name but has no picker UI.
+12. Screen-reader/keyboard support is built in (dialog focus trap, labelled controls, non-colour status icons, keyboard-movable widget) but has not been audited with assistive technology.
+13. Inter loads from Google Fonts; falls back to system fonts offline.
 
 ## Remaining work (suggested order)
 

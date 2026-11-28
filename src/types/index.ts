@@ -205,6 +205,8 @@ export interface Profile {
   reminders: { enabled: boolean; defaultMinutes: number; browser: boolean };
   /** One push notification each morning and evening listing every active goal, most serious first. Local times. */
   goalDigest: { enabled: boolean; morning: LocalTime; evening: LocalTime };
+  /** One push in the evening, only while required activities are still open today, so the day can still be saved. */
+  dayRisk: { enabled: boolean; at: LocalTime };
 }
 
 export type WidgetSize = "small" | "medium" | "large";

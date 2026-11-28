@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, CalendarClock, Check, Flag, MapPin, Pencil, Repeat, Target, Undo2, Wallet } from "lucide-react";
+import { Ban, CalendarClock, Check, Flag, MapPin, Pencil, Repeat, RotateCcw, Target, Undo2, Wallet } from "lucide-react";
 import { useEffect, useState } from "react";
 import { StatusBadge, useCompleteHandler, useOccurrenceStatus } from "./activity-row";
 import { Button } from "@/components/ui/button";
@@ -12,7 +12,9 @@ import { useUI } from "@/components/layout/ui-context";
 import { useActions } from "@/hooks/use-actions";
 import type { AppView } from "@/hooks/use-app";
 import { completionOf, type EditScope } from "@/lib/services/activity-service";
-import { formatLongDate, formatDate } from "@/lib/dates";
+import { templateFromSeries } from "@/features/activities/quick-add";
+import { addDays, formatLongDate, formatDate } from "@/lib/dates";
+import type { ActivityInput } from "@/lib/validation/schemas";
 
 type Mode = "view" | "reschedule" | "cancel" | "correct";
 
@@ -77,6 +79,17 @@ function Inner({ app, id, onClose, onEdit }: { app: AppView; id: string | null; 
       onClose();
     }
   }
+  /** Same activity again tomorrow, one tap: reuses its time, length, priority, place and reminder. */
+  function doAgain() {
+    if (!series) return;
+    const r = actions.createActivity({ ...templateFromSeries(series), startDate: addDays(app.today, 1), recurrence: { freq: "none", interval: 1, weekdays: [], until: null } } as ActivityInput);
+    if (!r.ok) {
+      toast.error(r.error.message);
+      return;
+    }
+    toast.success(`Added “${o!.title}” for tomorrow at ${app.fmtTime(series.startTime)}`);
+    onClose();
+  }
   function doCorrection() {
     const r = actions.completeActivity(o!.id, { asCorrection: true, note });
     if (!r.ok) {
@@ -115,6 +128,11 @@ function Inner({ app, id, onClose, onEdit }: { app: AppView; id: string | null; 
             {status === "missed" && !completion && (
               <Button variant="secondary" onClick={() => setMode("correct")}>
                 Record a correction
+              </Button>
+            )}
+            {!open && !recurring && series && (
+              <Button variant="secondary" icon={<RotateCcw className="h-4 w-4" />} onClick={doAgain}>
+                Do again tomorrow
               </Button>
             )}
             {completion && (

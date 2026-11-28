@@ -119,6 +119,13 @@ function PushSection({ p, prefs }: { p: AppView["state"]["profile"]; prefs: (pat
           <Input label="Evening at" type="time" value={digest.evening} onChange={(e) => e.target.value && prefs({ goalDigest: { ...digest, evening: e.target.value } })} />
         </div>
       )}
+      <Switch
+        checked={p.dayRisk.enabled}
+        onChange={(v) => prefs({ dayRisk: { ...p.dayRisk, enabled: v } })}
+        label="Warn me when my day is at risk"
+        description="One evening notification, only if required activities are still open, so you can save your chain before it breaks."
+      />
+      {p.dayRisk.enabled && <Input label="Warn me at" type="time" value={p.dayRisk.at} onChange={(e) => e.target.value && prefs({ dayRisk: { ...p.dayRisk, at: e.target.value } })} />}
       <p className="text-label text-muted">Times use your profile timezone ({p.timezone}). Activity reminders are separate and arrive before each activity starts.</p>
     </div>
   );

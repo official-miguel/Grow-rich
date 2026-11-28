@@ -3,13 +3,14 @@ import type { AppState, Profile } from "@/types";
 import { audit, fail, zodFields, type Ctx, type Result } from "./common";
 
 /** Preferences that need no validation beyond their type. */
-export type SimplePrefs = Partial<Pick<Profile, "weekStart" | "dateFormat" | "timeFormat" | "theme" | "defaultWidgetSize" | "startInWidgetMode" | "showWidgetInWorkspace" | "reminders" | "goalDigest">>;
+export type SimplePrefs = Partial<Pick<Profile, "weekStart" | "dateFormat" | "timeFormat" | "theme" | "defaultWidgetSize" | "startInWidgetMode" | "showWidgetInWorkspace" | "reminders" | "goalDigest" | "dayRisk">>;
 
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export function updateSimplePrefs(state: AppState, patch: SimplePrefs): AppState {
   // Digest times must be real HH:mm values: the server schedules from them.
   if (patch.goalDigest && (!HHMM.test(patch.goalDigest.morning) || !HHMM.test(patch.goalDigest.evening))) return state;
+  if (patch.dayRisk && !HHMM.test(patch.dayRisk.at)) return state;
   return { ...state, profile: { ...state.profile, ...patch } };
 }
 

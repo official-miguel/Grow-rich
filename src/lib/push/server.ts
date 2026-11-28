@@ -43,13 +43,16 @@ export function realDeps(): DispatchDeps {
     dueDigests: (now) => rpc("due_goal_digests", { p_now: now.toISOString() }),
     claimDigest: (user, day, slot) => rpc("claim_goal_digest", { p_user: user, p_day: day, p_slot: slot }),
     digestGoals: (user) => rpc("digest_goal_rows", { p_user: user }),
+    dueRisks: (now) => rpc("due_day_risks", { p_now: now.toISOString() }),
+    claimRisk: (user, day) => rpc("claim_day_risk", { p_user: user, p_day: day }),
+    riskItems: (user, day, now) => rpc("day_risk_rows", { p_user: user, p_day: day, p_now: now.toISOString() }),
     async send(token: string, msg: PushMessage): Promise<SendResult> {
       try {
         // Data-only message: the service worker builds the notification (so it can suppress reminders while the app is focused).
         await messaging.send({
           token,
           data: { kind: msg.kind, title: msg.title, body: msg.body, url: msg.url, tag: msg.tag },
-          webpush: { headers: { Urgency: "high", TTL: msg.kind === "digest" ? "21600" : "3600" } },
+          webpush: { headers: { Urgency: "high", TTL: msg.kind === "reminder" ? "3600" : "21600" } },
         });
         return "ok";
       } catch (e) {

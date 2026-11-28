@@ -3,6 +3,7 @@
 import { CalendarPlus, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityRow } from "@/components/activities/activity-row";
+import { QuickAdd } from "@/components/activities/quick-add";
 import { useUI } from "@/components/layout/ui-context";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button, IconButton } from "@/components/ui/button";
@@ -87,6 +88,7 @@ function Activities({ app }: { app: AppView }) {
           </Button>
         }
       />
+      <QuickAdd app={app} className="mb-4" />
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Segmented
           label="View"

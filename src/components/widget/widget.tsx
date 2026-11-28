@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "framer-motion";
 import { CalendarCheck, ChevronRight, Flame, GripHorizontal, Maximize2, Minus, PictureInPicture2, Plus, Target } from "lucide-react";
 import { closePopOut, openPopOut, useCanPopOut, usePopOutOpen } from "./popout";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { QuickAdd } from "@/components/activities/quick-add";
 import { ActivityRow, useCompleteHandler, useOccurrenceStatus } from "@/components/activities/activity-row";
 import { STATUS_META } from "@/components/consistency/chain-calendar";
 import { useUI } from "@/components/layout/ui-context";
@@ -241,9 +242,7 @@ export function WidgetBody({ app, tier }: { app: AppView; tier: Tier }) {
       <GoalBlock app={app} d={d} />
       {tier !== "small" && <ChainBlock app={app} d={d} large={tier === "large"} />}
       {tier === "large" && (
-        <Button className="w-full" icon={<Plus className="h-4 w-4" />} onClick={() => ui.openActivityForm({ mode: "create" })}>
-          Quick add activity
-        </Button>
+        <QuickAdd app={app} />
       )}
       {tier === "small" && (
         <button onClick={() => ui.openActivityForm({ mode: "create" })} className="flex w-full items-center justify-center gap-1 rounded-xl py-2 text-body text-accent hover:bg-accent/8">

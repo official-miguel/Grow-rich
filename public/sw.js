@@ -24,7 +24,7 @@ self.addEventListener("activate", (event) => {
 });
 
 // ---- Push (Firebase Cloud Messaging delivers standard Web Push). The server sends data-only messages:
-// { kind: "reminder" | "digest", title, body, url, tag } (FCM wraps them as { data: {...} }).
+// { kind: "reminder" | "digest" | "risk", title, body, url, tag } (FCM wraps them as { data: {...} }).
 self.addEventListener("push", (event) => {
   let payload = {};
   try {
@@ -36,8 +36,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     (async () => {
       const wins = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
-      // A reminder is already shown in-app while the app is focused; the goals digest always shows.
-      if (d.kind !== "digest" && wins.some((w) => w.visibilityState === "visible" && w.focused)) return;
+      // A reminder is already shown in-app while the app is focused; the goals digest and the day-at-risk warning always show.
+      if (d.kind === "reminder" && wins.some((w) => w.visibilityState === "visible" && w.focused)) return;
       await self.registration.showNotification(d.title || "Grow Rich", {
         body: d.body || "",
         icon: "/icons/icon-192.png",
