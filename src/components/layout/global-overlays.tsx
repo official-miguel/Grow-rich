@@ -5,7 +5,9 @@ import { ActivityDetail } from "@/components/activities/activity-detail";
 import { ActivityForm } from "@/components/activities/activity-form";
 import { QuickAdd } from "@/components/activities/quick-add";
 import { ChainCalendar, StreakStats } from "@/components/consistency/chain-calendar";
+import { RestDayDialog } from "@/components/consistency/rest-day-dialog";
 import { FinancialGoalDetail } from "@/components/goals/financial-detail";
+import { GoalChooser } from "@/components/goals/goal-chooser";
 import { FinancialGoalForm, TransactionForm } from "@/components/goals/financial-forms";
 import { PersonalGoalDetail, PersonalGoalForm, ProgressForm } from "@/components/goals/personal-goals";
 import { Overlay } from "@/components/ui/overlay";
@@ -37,6 +39,8 @@ export function GlobalOverlays() {
       <Overlay open={ui.quickAdd} onClose={() => close("quickAdd")} title="Quick add" description="One line is enough. Press Enter to add." size="sm">
         {ui.quickAdd && <QuickAdd app={app} onAdded={() => close("quickAdd")} />}
       </Overlay>
+      <RestDayDialog app={app} />
+      <GoalChooser />
       <ActivityDetail app={app} />
       <ActivityForm app={app} />
       <FinancialGoalDetail app={app} />

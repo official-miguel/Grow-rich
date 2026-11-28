@@ -1,12 +1,14 @@
 "use client";
 
-import { Check, ChevronLeft, ChevronRight, Clock, Minus, X, Flame } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Clock, Minus, Moon, X, Flame } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { IconButton, Button } from "@/components/ui/button";
 import { Badge, Card, type Tone } from "@/components/ui/misc";
 import { useUI } from "@/components/layout/ui-context";
 import { useActions } from "@/hooks/use-actions";
 import type { AppView } from "@/hooks/use-app";
+import { REST_TINT, RestBlock } from "@/components/consistency/rest-day-dialog";
+import { restDayOn } from "@/features/rest-days/rest";
 import { chainStats, evaluateDate, evaluateRange } from "@/lib/services/consistency-service";
 import { addDays, endOfMonth, formatLongDate, monthName, parseDate, startOfMonth, startOfWeek, weekdayName } from "@/lib/dates";
 import { cn } from "@/lib/cn";
@@ -19,6 +21,9 @@ export const STATUS_META: Record<DayStatus, { label: string; tone: Tone; cell: s
   neutral: { label: "Nothing required", tone: "neutral", cell: "bg-surface text-muted border-transparent", icon: <Minus className="h-3.5 w-3.5" /> },
   future: { label: "Upcoming", tone: "neutral", cell: "bg-transparent text-muted/70 border-dashed border-line", icon: null },
 };
+
+/** A declared rest day, shown in place of the day's own status. */
+export const REST_META = { label: "Rest day", tone: "neutral" as Tone, cell: "border-[#7C5CFF]/30 bg-[#7C5CFF]/10 text-[#7C5CFF]", icon: <Moon className="h-3.5 w-3.5" /> };
 
 export function StreakStats({ app }: { app: AppView }) {
   const st = useMemo(() => chainStats(app.state, app.nowMs), [app.state, app.nowMs]);
@@ -118,7 +123,7 @@ export function ChainCalendar({ app, initialDate, compact }: { app: AppView; ini
         <div className="grid grid-cols-7 gap-1">
           {evals.map((e) => {
             const inMonth = e.date >= startOfMonth(cursor) && e.date <= endOfMonth(cursor);
-            const m = STATUS_META[e.status];
+            const m = restDayOn(app.state.profile.restDays, e.date) ? REST_META : STATUS_META[e.status];
             const isToday = e.date === app.today;
             const isSel = e.date === selected;
             return (
@@ -151,6 +156,10 @@ export function ChainCalendar({ app, initialDate, compact }: { app: AppView; ini
             {STATUS_META[s].label}
           </li>
         ))}
+        <li className="flex items-center gap-1.5">
+          <span className={cn("flex h-5 w-5 items-center justify-center rounded-full border", REST_META.cell)}>{REST_META.icon}</span>
+          {REST_META.label}
+        </li>
       </ul>
 
       {!hasHistory ? (
@@ -163,7 +172,7 @@ export function ChainCalendar({ app, initialDate, compact }: { app: AppView; ini
 }
 
 function DayDetail({ app, e, onOpen }: { app: AppView; e: DayEvaluation; onOpen: (id: string) => void }) {
-  const m = STATUS_META[e.status];
+  const m = restDayOn(app.state.profile.restDays, e.date) ? REST_META : STATUS_META[e.status];
   const snap = app.state.daily[e.date];
   const others = app.state.occurrences.filter((o) => o.date === e.date && (!o.required || o.state === "cancelled" || o.state === "rescheduled"));
   return (
@@ -174,6 +183,7 @@ function DayDetail({ app, e, onOpen }: { app: AppView; e: DayEvaluation; onOpen:
           {m.label}
         </Badge>
       </div>
+      <RestBlock app={app} date={e.date} />
       <div>
         <p className="text-label font-medium uppercase tracking-wide text-muted">{e.status === "red" ? "Why this day is red" : "Result"}</p>
         <ul className="mt-1 space-y-1 text-body">

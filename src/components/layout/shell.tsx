@@ -25,8 +25,7 @@ export function Wordmark({ size = "lg" }: { size?: "md" | "lg" }) {
 const WORKSPACE_NAV = [
   { href: "/overview", label: "Overview", icon: LayoutDashboard },
   { href: "/activities", label: "Activities", icon: CalendarDays },
-  { href: "/financial-goals", label: "Financial Goals", icon: Wallet },
-  { href: "/personal-goals", label: "Personal Goals", icon: Target },
+  { href: "/goals", label: "Goals", icon: Target },
   { href: "/chain", label: "My Chain", icon: Flame },
   { href: "/insights", label: "Insights", icon: BarChart3 },
 ];
@@ -36,7 +35,7 @@ const DOCK: Array<{ href: string | null; label: string; icon: LucideIcon }> = [
   { href: "/overview", label: "Home", icon: House },
   { href: "/activities", label: "Plan", icon: CalendarDays },
   { href: null, label: "Quick add", icon: Plus },
-  { href: "/financial-goals", label: "Money", icon: Wallet },
+  { href: "/goals", label: "Goals", icon: Target },
   { href: "/chain", label: "My Chain", icon: Flame },
 ];
 

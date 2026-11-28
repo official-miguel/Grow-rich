@@ -33,12 +33,14 @@ export interface ActivityInsights {
  */
 export function activityInsights(state: AppState, from: LocalDate, to: LocalDate, nowMs: number, weekStart: 0 | 1 | 6 = 1): ActivityInsights {
   const done = new Set(state.completions.map((c) => c.occurrenceId));
+  const rest = new Set(state.profile.restDays.map((r) => r.date));
   const by = new Map<LocalDate, DayActivityStat>();
   for (const d of eachDay(from, to)) by.set(d, { date: d, scheduled: 0, completed: 0, missed: 0 });
   let open = 0;
   for (const o of state.occurrences) {
     const row = by.get(o.date);
     if (!row || o.state === "cancelled" || o.state === "rescheduled") continue;
+    if (rest.has(o.date) && !done.has(o.id)) continue; // a declared rest day: what was not done does not count either way
     row.scheduled++;
     if (done.has(o.id)) row.completed++;
     else if (nowMs > deadlineMs(o)) row.missed++;

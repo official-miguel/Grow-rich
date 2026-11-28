@@ -46,6 +46,7 @@ export function defaultProfile(): Profile {
     reminders: { enabled: true, defaultMinutes: 10, browser: false },
     goalDigest: { enabled: true, morning: "08:00", evening: "20:00" },
     dayRisk: { enabled: true, at: "21:00" },
+    restDays: [],
   };
 }
 

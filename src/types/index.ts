@@ -188,6 +188,17 @@ export interface AuditLog {
   detail: Record<string, unknown>;
 }
 
+// ---------- Rest days ----------
+
+export type RestReason = "rest" | "sick" | "travel" | "other";
+/** A day declared in advance as not counting toward the chain. See features/rest-days/rest.ts. */
+export interface RestDay {
+  date: LocalDate;
+  reason: RestReason;
+  note: string;
+  createdAt: string;
+}
+
 // ---------- Profile / state ----------
 
 export interface Profile {
@@ -207,6 +218,8 @@ export interface Profile {
   goalDigest: { enabled: boolean; morning: LocalTime; evening: LocalTime };
   /** One push in the evening, only while required activities are still open today, so the day can still be saved. */
   dayRisk: { enabled: boolean; at: LocalTime };
+  /** Days declared as rest days (synced with the profile preferences). */
+  restDays: RestDay[];
 }
 
 export type WidgetSize = "small" | "medium" | "large";

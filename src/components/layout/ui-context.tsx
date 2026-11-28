@@ -12,6 +12,10 @@ export interface UIState {
   quickAdd: boolean;
   /** The "More" sheet (mobile navigation). */
   more: boolean;
+  /** The "What kind of goal?" chooser. */
+  goalChooser: boolean;
+  /** The "take a rest day" dialog, for this date. */
+  restForm: { date: string } | null;
   chainDate: string | null;
   activityForm: { mode: "create" | "edit"; date?: string; occurrenceId?: string; goalId?: string } | null;
   financialForm: { goalId?: string } | null;
@@ -28,6 +32,8 @@ const EMPTY: UIState = {
   chainOpen: false,
   quickAdd: false,
   more: false,
+  goalChooser: false,
+  restForm: null,
   chainDate: null,
   activityForm: null,
   financialForm: null,
@@ -44,6 +50,8 @@ interface UIApi {
   openChain: (date?: string) => void;
   openQuickAdd: () => void;
   openMore: () => void;
+  openGoalChooser: () => void;
+  openRestDay: (date: string) => void;
   openActivityForm: (o?: UIState["activityForm"]) => void;
   openFinancialForm: (goalId?: string) => void;
   openPersonalForm: (goalId?: string) => void;
@@ -65,6 +73,8 @@ export function UIProvider({ children }: { children: ReactNode }) {
       openPersonalGoal: (id) => set({ personalGoalId: id }),
       openQuickAdd: () => set({ quickAdd: true }),
       openMore: () => set({ more: true }),
+      openGoalChooser: () => set({ goalChooser: true }),
+      openRestDay: (date) => set({ restForm: { date } }),
       openChain: (date) => set({ chainOpen: true, chainDate: date ?? null }),
       openActivityForm: (o) => set({ activityForm: o ?? { mode: "create" } }),
       openFinancialForm: (goalId) => set({ financialForm: { goalId } }),

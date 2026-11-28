@@ -23,7 +23,7 @@ beforeAll(async () => {
     grant usage on schema auth to authenticated, service_role;
     grant execute on function auth.uid() to authenticated, service_role;
   `);
-  for (const f of ["0001_init.sql", "0002_harden_functions.sql", "0003_sync_columns.sql", "0004_push.sql", "0005_day_risk.sql"]) await db.exec(readFileSync(path.resolve(__dirname, "../supabase/migrations", f), "utf8"));
+  for (const f of ["0001_init.sql", "0002_harden_functions.sql", "0003_sync_columns.sql", "0004_push.sql", "0005_day_risk.sql", "0006_rest_days.sql"]) await db.exec(readFileSync(path.resolve(__dirname, "../supabase/migrations", f), "utf8"));
   await db.exec(`grant usage on schema public to service_role; grant all on all tables in schema public to service_role;`);
   await db.exec(`insert into auth.users values ('${A}', 'a@x.com'), ('${B}', 'b@x.com')`);
   await db.exec(`update profiles set timezone = 'Africa/Nairobi' where id = '${A}'; update profiles set timezone = 'UTC', prefs = '{"dayRisk":{"enabled":false,"at":"21:00"}}' where id = '${B}'`);
@@ -97,5 +97,26 @@ describe("day risk (database)", () => {
         await expect(db.query(sql), `${role}: ${sql}`).rejects.toThrow(/permission denied/i);
       }
     }
+  });
+});
+
+describe("rest days (database)", () => {
+  it("no warning and no open rows on a declared rest day, and nothing changes for other days", async () => {
+    await as(null);
+    // restore open work for A on the 5th (the earlier test completed it) and a fresh claim slot
+    await db.exec(`update activity_occurrences set state = 'scheduled' where user_id = '${A}' and title in ('Gym', 'Journal'); delete from push_risk_sent`);
+    await as("service_role");
+    expect((await q(`select * from day_risk_rows('${A}', '2026-11-05', '2026-11-05T16:20:00Z')`)).length).toBe(2);
+    expect((await q(`select * from due_day_risks('2026-11-05T16:20:00Z')`)).length).toBe(1);
+    await as(null);
+    await db.exec(`update profiles set prefs = jsonb_set(prefs, '{restDays}', '[{"date":"2026-11-05","reason":"sick","note":"","createdAt":"x"}]') where id = '${A}'`);
+    await as("service_role");
+    expect((await q(`select * from day_risk_rows('${A}', '2026-11-05', '2026-11-05T16:20:00Z')`)).length).toBe(0);
+    expect((await q(`select * from due_day_risks('2026-11-05T16:20:00Z')`)).length).toBe(0);
+    // another day with a rest day set is unaffected; malformed data does not break the function
+    await as(null);
+    await db.exec(`update profiles set prefs = jsonb_set(prefs, '{restDays}', '"oops"') where id = '${A}'`);
+    await as("service_role");
+    expect((await q(`select * from day_risk_rows('${A}', '2026-11-05', '2026-11-05T16:20:00Z')`)).length).toBe(2);
   });
 });

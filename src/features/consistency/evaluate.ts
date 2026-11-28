@@ -24,8 +24,10 @@ export function evaluateDay(args: {
   completions: Completion[];
   nowMs: number;
   userTimezone: string;
+  /** Set when this date was declared a rest day in advance: it then counts as neutral. */
+  restDay?: { reason: string } | null;
 }): DayEvaluation {
-  const { date, occurrences, completions, nowMs, userTimezone } = args;
+  const { date, occurrences, completions, nowMs, userTimezone, restDay } = args;
   const today = localDateOf(nowMs, userTimezone);
   const byOcc = new Map(completions.map((c) => [c.occurrenceId, c]));
 
@@ -52,7 +54,11 @@ export function evaluateDay(args: {
   const base = { date, requiredTotal: items.length, completed, missed, pending, items, engineVersion: ENGINE_VERSION };
 
   if (date > today) {
-    return { ...base, status: "future", reasons: ["This day hasn't happened yet."] };
+    return { ...base, status: "future", reasons: [restDay ? "You planned this as a rest day." : "This day hasn't happened yet."] };
+  }
+  if (restDay) {
+    // Declared in advance, so it cannot hide a miss. Neutral: it neither extends nor breaks the chain.
+    return { ...base, status: "neutral", reasons: [`Rest day (${restDay.reason}). Required activities don't count today, so your chain is safe.`] };
   }
   if (items.length === 0) {
     return { ...base, status: "neutral", reasons: ["No required activities were scheduled. Neutral days neither extend nor break your chain."] };

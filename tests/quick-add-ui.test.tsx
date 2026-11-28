@@ -92,6 +92,36 @@ describe("voice entry", () => {
   });
 });
 
+describe("rest days from quick add", () => {
+  it("'rest day tomorrow' shows what it will do and declares a rest day, not an activity", async () => {
+    const { store, baseline } = await mount();
+    const box = screen.getByLabelText("Quick add") as HTMLInputElement;
+    fireEvent.change(box, { target: { value: "rest day tomorrow" } });
+    expect(screen.getByText("Rest day")).toBeTruthy();
+    expect(screen.getByText("Tomorrow")).toBeTruthy();
+    fireEvent.submit(box.closest("form")!);
+    const s = store.getState()!;
+    expect(s.series).toHaveLength(baseline); // no activity was created
+    expect(s.profile.restDays).toHaveLength(1);
+    expect(s.profile.restDays[0].reason).toBe("rest");
+    expect(box.value).toBe("");
+  });
+
+  it("explains why when it cannot be done, and keeps the line", async () => {
+    const { store } = await mount();
+    const box = screen.getByLabelText("Quick add") as HTMLInputElement;
+    const before = store.getState()!.profile.restDays.filter((r) => r.date.startsWith("2099-01")).length;
+    for (const d of ["2099-01-10", "2099-01-11", "2099-01-12"]) {
+      fireEvent.change(box, { target: { value: `rest day ${d}` } });
+      fireEvent.submit(box.closest("form")!);
+    }
+    expect(store.getState()!.profile.restDays.filter((r) => r.date.startsWith("2099-01"))).toHaveLength(2); // two a month in total (whatever was already there), the third is refused
+    expect(before).toBeLessThanOrEqual(2);
+    expect(box.value).toBe("rest day 2099-01-12");
+    expect(screen.getAllByRole("alert").some((a) => /used your 2 rest days/i.test(a.textContent ?? ""))).toBe(true);
+  });
+});
+
 describe("press N to add", () => {
   it("opens quick add from anywhere, but not while typing or over another dialog", async () => {
     const { store } = await import("@/lib/store/store");

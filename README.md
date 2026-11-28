@@ -13,7 +13,7 @@ To rename the app, change `APP_NAME` in `src/components/layout/providers.tsx` (p
 ```bash
 npm install
 npm run dev          # http://localhost:3000
-npm test             # 184 tests (domain, SQL + sync + push on a real Postgres engine, UI)
+npm test             # 204 tests (domain, SQL + sync + push on a real Postgres engine, UI)
 npm run typecheck && npm run lint && npm run build
 ```
 
@@ -35,7 +35,7 @@ Copy `.env.example` to `.env.local`.
 
 ```
 src/
-  app/(workspace)/…      overview, activities, financial-goals, personal-goals, chain, insights, settings
+  app/(workspace)/…      overview, activities, goals (money + personal; /financial-goals and /personal-goals redirect), chain, insights, settings
   app/(auth)/login       sign-in (active only when Supabase env vars are set)
   components/ui          Button, Input, Select, Switch, Segmented, Overlay (dialog/drawer), Confirm, Toast, Menu, Progress, Ring, Empty, Skeleton
   components/widget      FloatingWidget (drag, resize, S/M/L tiers, minimise, expand)
@@ -97,6 +97,8 @@ The design rule is **do it automatically, or make it one tap**. Nothing below ch
 | One-tap contributions | The Add money form offers "Needed per week", "Same as last time" and "The rest". They only fill the amount field; nothing is recorded until you press Record. Money is never moved automatically. |
 | Voice entry | The mic button in quick add (Chrome, Edge, Safari; hidden where the browser has no speech recognition, e.g. Firefox). Say "Add a task called gym tomorrow at six thirty p.m. for an hour every Monday and Friday, high priority, remind me fifteen minutes before"; it is cleaned up (`src/features/activities/speech.ts`) and put in the same box so you see the chips and confirm. Speaking never adds anything by itself. **Privacy:** the browser's own speech service transcribes the audio, and in Chrome and Edge that means the audio goes to Google or Microsoft. Nothing is sent to this app's servers. |
 | Reschedule in one tap | Every open activity row has a calendar button: *In 1 hour*, *This evening*, *Tomorrow*, *Next week*, or *Pick date and time*. The original stays in history as rescheduled. Finished and past-deadline activities still cannot move (that is what keeps a missed day honest); use a correction, or *Do again tomorrow*. |
+| One Goals page | Money goals (green, wallet icon, you save toward an amount) and personal goals (purple, target icon, milestones, quantity, time or done) live on `/goals`. Two summary cards, an **All / Money / Personal** switch (`/goals?type=money` or `?type=personal` open straight on one kind), an **Active / Completed / Archived** switch, and "All" groups them under their own headings. **New goal** first asks "What kind of goal?" in plain words. Old links to `/financial-goals` and `/personal-goals` redirect. |
+| Rest days | Say in advance that a day does not count (rest, sick, travel). Required activities on it are ignored, so the chain neither breaks nor grows, and a missed one is not counted in insights. Rules that keep it honest: **declared ahead** (today or later only; a past day can never be changed), **today only while nothing required is done or missed yet**, **2 a month**, and cancelling is allowed until the day is over. Take one from My Chain (calendar day, or *Plan one*), the home screen's Consistency card, or quick add: *"rest day tomorrow"*, *"sick day fri"*, *"day off"*. The evening day-at-risk push stays silent on a rest day (migration `0006`). Stored in the profile preferences, so it syncs with them (last write wins, like the other preferences). |
 | Do again tomorrow | One tap re-creates a finished or missed one-off activity for tomorrow. |
 | Backfill and recurrence | Recurring activities create themselves 60 days ahead; days you did not open the app are back-filled honestly. |
 
@@ -167,7 +169,7 @@ How it works: the browser registers an FCM token (`register_push_token`, owner-o
 
 #### Deploying and first sign-in (acceptance checklist)
 
-1. Migrations `0001`–`0005` applied (`0001`–`0003` are done for the connected project; `0004` push and `0005` day-at-risk still need applying). Run `get_advisors` / the Supabase dashboard linter afterwards.
+1. Migrations `0001`–`0006` applied (`0001`–`0005` are on the connected project; `0006` rest days still needs applying). Run `get_advisors` / the Supabase dashboard linter afterwards.
 2. Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` (the publishable key) in `.env.local` and in Vercel → Environment Variables. Never put the service-role key in a `NEXT_PUBLIC_` variable.
 3. Supabase → Authentication → URL Configuration: set the Site URL and add redirect URLs for `http://localhost:3000` and your Vercel domain (the confirmation email links back there). Consider enabling leaked-password protection.
 4. `npm run dev`, open `/login`, create an account, confirm the email, sign in. You should see the "Upload this browser's data?" prompt only if Local Mode data exists. Then: Settings → Account & sync shows "Synced just now"; create an activity and a goal, open the Supabase table editor and confirm the rows appear under your user; open the app in a second browser, sign in, and confirm the same data arrives; go offline, make a change, go online, and confirm it uploads.
@@ -175,7 +177,7 @@ How it works: the browser registers an FCM token (`register_push_token`, owner-o
 
 ## Testing report
 
-Run `npm test` (the two database suites take a few minutes). Latest run: **184 tests passing** in 18 files.
+Run `npm test` (the two database suites take a few minutes). Latest run: **204 tests passing** in 21 files.
 
 | Area | What is verified |
 |---|---|

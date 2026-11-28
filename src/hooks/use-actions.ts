@@ -7,8 +7,9 @@ import type { Result } from "@/lib/services/common";
 import * as activities from "@/lib/services/activity-service";
 import * as financial from "@/lib/services/financial-service";
 import * as personal from "@/lib/services/goal-service";
+import * as rest from "@/lib/services/rest-service";
 import type { ActivityInput, ActivityPatch, FinancialGoalInput, PersonalGoalInput, RescheduleInput } from "@/lib/validation/schemas";
-import type { CompletionMethod, GoalStatus } from "@/types";
+import type { CompletionMethod, GoalStatus, RestReason } from "@/types";
 
 /**
  * UI-facing actions: run a service through the store and surface errors as toasts.
@@ -31,6 +32,9 @@ export function useActions() {
       reschedule: (id: string, i: RescheduleInput) => store.run((s, c) => activities.rescheduleOccurrence(s, id, i, c)),
       cancel: (id: string, scope: activities.EditScope, reason: string) => report(store.run((s, c) => activities.cancelOccurrence(s, id, scope, reason, c))),
       ensureThrough: (d: string) => store.ensureThrough(d),
+
+      declareRestDay: (i: { date: string; reason: RestReason; note?: string }) => store.run((s, c) => rest.declareRestDay(s, i, c)),
+      cancelRestDay: (date: string) => store.run((s, c) => rest.cancelRestDay(s, date, c)),
 
       createFinancialGoal: (i: FinancialGoalInput) => store.run((s, c) => financial.createFinancialGoal(s, i, c)),
       updateFinancialGoal: (id: string, i: FinancialGoalInput) => store.run((s, c) => financial.updateFinancialGoal(s, id, i, c)),

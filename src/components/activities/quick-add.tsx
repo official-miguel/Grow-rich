@@ -3,6 +3,8 @@
 import { CornerDownLeft, History, Mic, Square, Zap } from "lucide-react";
 import { useId, useMemo, useRef, useState } from "react";
 import { normalizeSpeech } from "@/features/activities/speech";
+import { parseRestDay } from "@/features/rest-days/parse";
+import { REST_LABEL } from "@/features/rest-days/rest";
 import { useSpeech } from "@/hooks/use-speech";
 import { Badge } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
@@ -54,6 +56,8 @@ export function QuickAdd({ app, className, autoFocus, onAdded }: { app: AppView;
   );
   const suggestions = useMemo(() => (base ? [] : suggestTemplates(app.state.series, text)), [app.state.series, text, base]);
   const input = result.input;
+  // "rest day tomorrow" / "sick day" declares a rest day instead of adding an activity.
+  const restPhrase = useMemo(() => (base ? null : parseRestDay(text, { today: app.today, nowTime: localTimeOf(app.nowMs, app.tz), defaultReminder: null })), [text, base, app.today, app.nowMs, app.tz]);
 
   const dateLabel = (d: string) => (d === app.today ? "Today" : d === addDays(app.today, 1) ? "Tomorrow" : app.fmtDate(d, { weekday: true, year: false }));
   const chips: Array<{ label: string; tone: "accent" | "neutral" | "warning" }> = [];
@@ -78,6 +82,18 @@ export function QuickAdd({ app, className, autoFocus, onAdded }: { app: AppView;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (restPhrase) {
+      const rr = actions.declareRestDay({ date: restPhrase.date, reason: restPhrase.reason });
+      if (!rr.ok) {
+        setError(rr.error.message);
+        toast.error(rr.error.message);
+        return;
+      }
+      toast.success(`${dateLabel(restPhrase.date)} is a rest day. Your chain is safe.`);
+      reset();
+      onAdded?.();
+      return;
+    }
     if (!input) return;
     const r = actions.createActivity(input);
     if (!r.ok) {
@@ -131,7 +147,7 @@ export function QuickAdd({ app, className, autoFocus, onAdded }: { app: AppView;
               {speech.listening ? <Square className="h-4 w-4 fill-current" aria-hidden /> : <Mic className="h-[18px] w-[18px]" aria-hidden />}
             </button>
           )}
-          <button type="submit" disabled={!input} aria-label="Add activity" className="flex h-9 w-9 items-center justify-center rounded-full bg-fg text-bg transition-opacity enabled:hover:opacity-85 disabled:bg-surface disabled:text-muted disabled:opacity-60">
+          <button type="submit" disabled={!input && !restPhrase} aria-label="Add activity" className="flex h-9 w-9 items-center justify-center rounded-full bg-fg text-bg transition-opacity enabled:hover:opacity-85 disabled:bg-surface disabled:text-muted disabled:opacity-60">
             <CornerDownLeft className="h-4 w-4" aria-hidden />
           </button>
         </div>
@@ -172,7 +188,14 @@ export function QuickAdd({ app, className, autoFocus, onAdded }: { app: AppView;
         </ul>
       )}
 
-      {input ? (
+      {restPhrase ? (
+        <div className="flex flex-wrap items-center gap-1.5" aria-live="polite">
+          <Badge tone="accent">Rest day</Badge>
+          <Badge tone="accent">{dateLabel(restPhrase.date)}</Badge>
+          <Badge>{REST_LABEL[restPhrase.reason]}</Badge>
+          <span className="text-label text-muted">Press Enter to declare it. Required activities that day don&apos;t count.</span>
+        </div>
+      ) : input ? (
         <div className="flex flex-wrap items-center gap-1.5" aria-live="polite">
           {chips.map((c, i) => (
             <Badge key={i} tone={c.tone}>

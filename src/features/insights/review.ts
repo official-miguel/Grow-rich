@@ -56,9 +56,10 @@ export function weeklyReview(state: AppState, today: LocalDate, nowMs: number, w
   }
 
   const done = new Set(state.completions.map((c) => c.occurrenceId));
+  const rest = new Set(state.profile.restDays.map((r) => r.date));
   const missedBy = new Map<string, number>();
   for (const o of state.occurrences) {
-    if (o.date < from || o.date > to || o.state === "cancelled" || o.state === "rescheduled" || done.has(o.id) || nowMs <= deadlineMs(o)) continue;
+    if (o.date < from || o.date > to || o.state === "cancelled" || o.state === "rescheduled" || done.has(o.id) || rest.has(o.date) || nowMs <= deadlineMs(o)) continue;
     const key = o.title.trim();
     missedBy.set(key, (missedBy.get(key) ?? 0) + 1);
   }

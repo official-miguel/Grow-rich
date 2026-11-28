@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CalendarDays, Check, ChevronRight, Flame, LayoutGrid, PanelBottomOpen, Plus, Settings, Sparkles, Target, Trophy, Wallet } from "lucide-react";
+import { BarChart3, CalendarDays, Check, ChevronRight, Flame, LayoutGrid, Moon, PanelBottomOpen, Plus, Settings, Sparkles, Target, Trophy, Wallet } from "lucide-react";
 import { QuickAdd } from "@/components/activities/quick-add";
 import { RescheduleMenu, useCompleteHandler } from "@/components/activities/activity-row";
 import { DayPlan } from "@/components/activities/day-plan";
@@ -9,13 +9,16 @@ import { GoalCard, FINANCIAL_GRADIENT, PERSONAL_GRADIENT } from "@/components/go
 import { PaceNote } from "@/components/goals/goal-bits";
 import { WeeklyReviewCard } from "@/components/insights/weekly-review";
 import { STATUS_META } from "@/components/consistency/chain-calendar";
+import { restCheck } from "@/components/consistency/rest-day-dialog";
 import { useUI } from "@/components/layout/ui-context";
 import { Button, IconButton } from "@/components/ui/button";
 import { Eyebrow, JumpChips, SectionHeader, TINT } from "@/components/ui/app-bits";
 import { Badge, Card, EmptyState, Ring } from "@/components/ui/misc";
 import { deadlineMs } from "@/features/activities/schedule";
+import { REST_LABEL, restDayOn } from "@/features/rest-days/rest";
 import { goalPace, txsForGoal } from "@/features/financial-goals/calc";
 import { useApp, type AppView } from "@/hooks/use-app";
+import { useActions } from "@/hooks/use-actions";
 import { useDashboard, type Dashboard } from "@/hooks/use-dashboard";
 import { setWidgetPrefs } from "@/hooks/use-widget-prefs";
 import { greetingFor, formatLongDate } from "@/lib/dates";
@@ -62,8 +65,7 @@ function Overview({ app }: { app: AppView }) {
             <JumpChips
               items={[
                 { href: "/activities", label: "Plan", icon: CalendarDays, tint: TINT.blue },
-                { href: "/financial-goals", label: "Money", icon: Wallet, tint: TINT.lime },
-                { href: "/personal-goals", label: "Goals", icon: Target, tint: TINT.violet },
+                { href: "/goals", label: "Goals", icon: Target, tint: TINT.violet },
                 { href: "/chain", label: "My Chain", icon: Flame, tint: TINT.amber, dot: d.todayEval.status === "red" },
                 { href: "/insights", label: "Insights", icon: BarChart3, tint: TINT.cyan },
                 { href: "/settings", label: "Settings", icon: Settings, tint: TINT.magenta },
@@ -92,7 +94,7 @@ function Overview({ app }: { app: AppView }) {
 
         <div className="min-w-0 space-y-7">
           <section aria-label="Goals">
-            <SectionHeader title="Goals" href="/financial-goals" />
+            <SectionHeader title="Goals" href="/goals" />
             <GoalCards app={app} d={d} />
           </section>
 
@@ -116,6 +118,18 @@ function Overview({ app }: { app: AppView }) {
               {d.stats.longestStreak > 0 ? `Longest: ${d.stats.longestStreak} · ` : ""}
               {d.stats.completionRate !== null ? `${d.stats.completionRate}% of scored days green` : "Your consistency calendar will begin as you complete your commitments."}
             </p>
+            {restCheck(app, app.today).ok && (
+              <button
+                type="button"
+                className="mt-3 inline-flex items-center gap-1.5 text-body font-semibold text-accent-ink hover:underline"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  ui.openRestDay(app.today);
+                }}
+              >
+                <Moon className="h-4 w-4" aria-hidden /> Take a rest day
+              </button>
+            )}
           </Card>
 
           {d.achievements.length > 0 && (
@@ -188,10 +202,37 @@ function Greeting({ app }: { app: AppView }) {
 /** The one thing to do now, on the brand ink: finish it, move it, or add something. */
 function FocusHero({ app, d }: { app: AppView; d: Dashboard }) {
   const { openQuickAdd } = useUI();
+  const actions = useActions();
   const complete = useCompleteHandler(app, "manual");
   const doneIds = new Set(app.state.completions.map((c) => c.occurrenceId));
   const open = d.todays.filter((o) => o.state === "scheduled" && !doneIds.has(o.id) && app.nowMs <= deadlineMs(o)).sort((a, b) => a.startTime.localeCompare(b.startTime));
   const focus: Occurrence | undefined = open[0];
+  const restToday = restDayOn(app.state.profile.restDays, app.today);
+  if (restToday) {
+    return (
+      <section aria-label="Today's focus" className="ink-card rounded-[28px] p-5 shadow-float md:p-6">
+        <span className="ink-fx" aria-hidden />
+        <div className="relative z-10 flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p className="eyebrow text-accent">Rest day · {REST_LABEL[restToday.reason]}</p>
+            <h2 className="mt-2 text-[26px] font-bold leading-8 tracking-tight md:text-[30px] md:leading-9">Rest up</h2>
+            <p className="mt-1 text-body text-white/65">Required activities don&apos;t count today, so your chain is safe. Anything you do still counts as done.</p>
+          </div>
+          <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-white/10 text-white">
+            <Moon className="h-7 w-7" aria-hidden />
+          </span>
+        </div>
+        <div className="relative z-10 mt-5 flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => actions.cancelRestDay(app.today)} className="inline-flex h-11 items-center gap-2 rounded-full bg-white/10 px-5 text-body font-semibold text-white transition-colors hover:bg-white/20">
+            Cancel rest day
+          </button>
+          <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-label font-semibold">
+            <Flame className="h-4 w-4 text-accent" aria-hidden /> {d.stats.currentStreak} day streak, safe
+          </span>
+        </div>
+      </section>
+    );
+  }
   const detail = focus ? [focus.endTime ? `until ${app.fmtTime(focus.endTime)}` : "", focus.location, focus.required ? "Required" : "Optional"].filter(Boolean).join(" · ") : "";
 
   return (

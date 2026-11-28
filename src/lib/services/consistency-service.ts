@@ -1,5 +1,6 @@
 import { evaluateDay, isFinal, ENGINE_VERSION } from "@/features/consistency/evaluate";
 import { computeChainStats, type ChainStats } from "@/features/consistency/streaks";
+import { restDayOn } from "@/features/rest-days/rest";
 import { eachDay, localDateOf, type LocalDate } from "@/lib/dates";
 import type { AppState, DailySnapshot, DayEvaluation } from "@/types";
 import { audit, iso, type Ctx } from "./common";
@@ -11,6 +12,7 @@ export function evaluateDate(state: AppState, date: LocalDate, nowMs: number): D
     completions: state.completions,
     nowMs,
     userTimezone: state.profile.timezone,
+    restDay: restDayOn(state.profile.restDays, date),
   });
 }
 
@@ -23,7 +25,7 @@ export function evaluateRange(state: AppState, from: LocalDate, to: LocalDate, n
     else byDate.set(o.date, [o]);
   }
   return eachDay(from, to).map((date) =>
-    evaluateDay({ date, occurrences: byDate.get(date) ?? [], completions: state.completions, nowMs, userTimezone: state.profile.timezone }),
+    evaluateDay({ date, occurrences: byDate.get(date) ?? [], completions: state.completions, nowMs, userTimezone: state.profile.timezone, restDay: restDayOn(state.profile.restDays, date) }),
   );
 }
 

@@ -5,6 +5,7 @@
  * to know about either storage format. user_id is NOT part of a row: the remote adapter adds it
  * (RLS enforces it anyway). Server-computed columns (deadline_at) are never written or compared.
  */
+import { sanitizeRestDays } from "@/features/rest-days/rest";
 import type { ActivitySeries, AppState, AuditLog, Completion, DailySnapshot, FinancialTransaction, Goal, Occurrence, ProgressEntry } from "@/types";
 
 export type Row = Record<string, unknown>;
@@ -123,7 +124,7 @@ export function stateToRows(state: AppState, userId: string): RowSet {
       widget_size: p.defaultWidgetSize,
       reminders_enabled: p.reminders.enabled,
       default_reminder_minutes: p.reminders.defaultMinutes,
-      prefs: { startInWidgetMode: p.startInWidgetMode, showWidgetInWorkspace: p.showWidgetInWorkspace, goalDigest: p.goalDigest, dayRisk: p.dayRisk },
+      prefs: { startInWidgetMode: p.startInWidgetMode, showWidgetInWorkspace: p.showWidgetInWorkspace, goalDigest: p.goalDigest, dayRisk: p.dayRisk, restDays: p.restDays },
     },
   ];
 
@@ -283,7 +284,7 @@ const num = (v: unknown) => Number(v);
 export function rowsToState(rows: RowSet, local: AppState): AppState {
   const pr = rows.profile[0];
   const lp = local.profile;
-  const prefs = (pr?.prefs ?? {}) as { startInWidgetMode?: boolean; showWidgetInWorkspace?: boolean; goalDigest?: AppState["profile"]["goalDigest"]; dayRisk?: AppState["profile"]["dayRisk"] };
+  const prefs = (pr?.prefs ?? {}) as { startInWidgetMode?: boolean; showWidgetInWorkspace?: boolean; goalDigest?: AppState["profile"]["goalDigest"]; dayRisk?: AppState["profile"]["dayRisk"]; restDays?: unknown };
   const profile = pr
     ? {
         displayName: str(pr.display_name),
@@ -299,6 +300,7 @@ export function rowsToState(rows: RowSet, local: AppState): AppState {
         showWidgetInWorkspace: prefs.showWidgetInWorkspace ?? lp.showWidgetInWorkspace,
         goalDigest: { ...lp.goalDigest, ...(prefs.goalDigest ?? {}) },
         dayRisk: { ...lp.dayRisk, ...(prefs.dayRisk ?? {}) },
+        restDays: Array.isArray(prefs.restDays) ? sanitizeRestDays(prefs.restDays) : lp.restDays,
         reminders: { enabled: !!pr.reminders_enabled, defaultMinutes: num(pr.default_reminder_minutes), browser: lp.reminders.browser },
       }
     : lp;

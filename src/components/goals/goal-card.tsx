@@ -23,6 +23,7 @@ export function GoalCard({
   badges,
   footer,
   fluid,
+  kindIcon,
 }: {
   tag: string;
   eyebrow: string;
@@ -35,6 +36,8 @@ export function GoalCard({
   badges?: ReactNode;
   footer?: ReactNode;
   fluid?: boolean;
+  /** A small round icon top-right that says what kind of goal this is. */
+  kindIcon?: ReactNode;
 }) {
   return (
     <div
@@ -50,6 +53,7 @@ export function GoalCard({
       <div className={cn("relative h-[112px] bg-gradient-to-br p-3.5", gradient)}>
         <span className="ink-fx" aria-hidden />
         <TagPill className="relative z-10">{tag}</TagPill>
+        {kindIcon && <span className="absolute right-3.5 top-3.5 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/15 text-white">{kindIcon}</span>}
         <div className="absolute bottom-3 right-3.5 z-10">
           <Ring value={percent} size={56} stroke={5} label={`${title} progress`} onInk>
             {percent}%
