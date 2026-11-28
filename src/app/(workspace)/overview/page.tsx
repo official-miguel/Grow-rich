@@ -44,7 +44,7 @@ function Overview({ app }: { app: NonNullable<ReturnType<typeof useApp>> }) {
       <QuickAdd app={app} className="mb-6" />
 
       {d.isEmpty && (
-        <Card className="mb-6 space-y-4 bg-accent/5 p-6">
+        <Card className="mb-6 space-y-4 bg-accent/5 p-4 sm:p-6">
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-card">Welcome to Grow Rich</p>
@@ -59,10 +59,10 @@ function Overview({ app }: { app: NonNullable<ReturnType<typeof useApp>> }) {
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <WeeklyReviewCard app={app} />
-          <Card className="p-6">
-            <div className="mb-4 flex items-center justify-between gap-4">
+          <Card className="p-4 sm:p-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
               <div className="flex items-center gap-4">
                 <Ring value={d.percent} size={64} stroke={7} label="Today's completion" tone={d.percent === 100 ? "success" : "accent"}>
                   {d.percent}%
@@ -113,10 +113,10 @@ function Overview({ app }: { app: NonNullable<ReturnType<typeof useApp>> }) {
           </section>
         </div>
 
-        <div className="space-y-6">
+        <div className="min-w-0 space-y-6">
           <section aria-label="Financial goal">
             {d.goal && d.goalProgress ? (
-              <Card interactive className="p-6" onClick={() => ui.openFinancialGoal(d.goal!.id)}>
+              <Card interactive className="p-4 sm:p-6" onClick={() => ui.openFinancialGoal(d.goal!.id)}>
                 <div className="mb-3 flex items-center justify-between">
                   <span className="flex items-center gap-2 text-label font-semibold uppercase tracking-wide text-muted">
                     <Wallet className="h-4 w-4" aria-hidden /> Top financial goal
@@ -131,13 +131,13 @@ function Overview({ app }: { app: NonNullable<ReturnType<typeof useApp>> }) {
                 <PaceNote className="mt-2 flex flex-wrap items-center gap-2 text-label text-muted" pace={goalPace(d.goal, txsForGoal(app.state.transactions, d.goal.id), app.today)} fmt={(m) => app.fmtMoney(m, d.goal!.currency!)} fmtDate={(x) => app.fmtDate(x)} />
               </Card>
             ) : (
-              <Card className="p-6">
+              <Card className="p-4 sm:p-6">
                 <EmptyState compact icon={<Wallet className="h-5 w-5" />} title="Give your next big purchase a destination." action={<Button size="sm" onClick={() => ui.openFinancialForm()}>Create financial goal</Button>} />
               </Card>
             )}
           </section>
 
-          <Card interactive className="p-6" onClick={() => ui.openChain()}>
+          <Card interactive className="p-4 sm:p-6" onClick={() => ui.openChain()}>
             <div className="mb-3 flex items-center justify-between">
               <span className="flex items-center gap-2 text-label font-semibold uppercase tracking-wide text-muted">
                 <Flame className="h-4 w-4 text-warning" aria-hidden /> Consistency
@@ -155,7 +155,7 @@ function Overview({ app }: { app: NonNullable<ReturnType<typeof useApp>> }) {
           </Card>
 
           {d.achievements.length > 0 && (
-            <Card className="p-6">
+            <Card className="p-4 sm:p-6">
               <h2 className="mb-3 flex items-center gap-2 text-label font-semibold uppercase tracking-wide text-muted">
                 <Trophy className="h-4 w-4" aria-hidden /> Recent achievements
               </h2>

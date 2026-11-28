@@ -4,6 +4,8 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 
 export interface UIState {
   activityId: string | null;
+  /** Open the activity straight into its reschedule form. */
+  activityMode: "reschedule" | null;
   financialGoalId: string | null;
   personalGoalId: string | null;
   chainOpen: boolean;
@@ -18,6 +20,7 @@ export interface UIState {
 
 const EMPTY: UIState = {
   activityId: null,
+  activityMode: null,
   financialGoalId: null,
   personalGoalId: null,
   chainOpen: false,
@@ -32,7 +35,7 @@ const EMPTY: UIState = {
 
 interface UIApi {
   ui: UIState;
-  openActivity: (id: string) => void;
+  openActivity: (id: string, mode?: "reschedule") => void;
   openFinancialGoal: (id: string) => void;
   openPersonalGoal: (id: string) => void;
   openChain: (date?: string) => void;
@@ -53,7 +56,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
   const api = useMemo<UIApi>(
     () => ({
       ui,
-      openActivity: (id) => set({ activityId: id }),
+      openActivity: (id, mode) => set({ activityId: id, activityMode: mode ?? null }),
       openFinancialGoal: (id) => set({ financialGoalId: id }),
       openPersonalGoal: (id) => set({ personalGoalId: id }),
       openQuickAdd: () => set({ quickAdd: true }),
@@ -63,7 +66,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
       openPersonalForm: (goalId) => set({ personalForm: { goalId } }),
       openTx: (goalId, type) => set({ txForm: { goalId, type } }),
       openProgress: (goalId, occurrenceId, suggested) => set({ progressForm: { goalId, occurrenceId, suggested } }),
-      close: (key) => set({ [key]: EMPTY[key] } as Partial<UIState>),
+      close: (key) => set({ [key]: EMPTY[key], ...(key === "activityId" ? { activityMode: null } : {}) } as Partial<UIState>),
     }),
     [ui, set],
   );

@@ -245,7 +245,7 @@ export function WidgetBody({ app, tier }: { app: AppView; tier: Tier }) {
         <QuickAdd app={app} />
       )}
       {tier === "small" && (
-        <button onClick={() => ui.openActivityForm({ mode: "create" })} className="flex w-full items-center justify-center gap-1 rounded-xl py-2 text-body text-accent hover:bg-accent/8">
+        <button onClick={() => ui.openActivityForm({ mode: "create" })} className="flex w-full items-center justify-center gap-1 rounded-xl py-2 text-body text-accent-ink hover:bg-accent/8">
           <Plus className="h-4 w-4" /> Add activity
         </button>
       )}
@@ -308,7 +308,7 @@ function Timeline({ app, d, tier }: { app: AppView; d: Dashboard; tier: Tier }) 
     return (
       <div className="rounded-xl bg-surface p-4 text-center">
         <p className="text-body font-medium">Your day is open.</p>
-        <button onClick={() => ui.openActivityForm({ mode: "create" })} className="mt-1 text-body text-accent hover:underline">
+        <button onClick={() => ui.openActivityForm({ mode: "create" })} className="mt-1 text-body text-accent-ink hover:underline">
           Add your first activity
         </button>
       </div>

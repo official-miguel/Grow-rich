@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, CalendarDays, ChevronsLeft, ChevronsRight, Flame, LayoutDashboard, Minimize2, MoreHorizontal, PanelBottomOpen, Settings, Target, Wallet, WifiOff, X } from "lucide-react";
+import { BarChart3, CalendarDays, ChevronsLeft, ChevronsRight, Flame, LayoutDashboard, Mic, Minimize2, MoreHorizontal, PanelBottomOpen, Plus, Settings, Target, Wallet, WifiOff, X, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -10,7 +10,16 @@ import { cn } from "@/lib/cn";
 import { APP_NAME } from "./providers";
 import { SyncBadge } from "./cloud";
 import { useUI } from "./ui-context";
-import { Plus } from "lucide-react";
+
+/** The brand lockup: Grand Hotel script wordmark with the Trillionaire Designs tag. */
+export function Wordmark({ size = "lg" }: { size?: "md" | "lg" }) {
+  return (
+    <span className="inline-block leading-none">
+      <span className={cn("wordmark block", size === "lg" ? "text-[28px]" : "text-[24px]")}>{APP_NAME}</span>
+      <span className="mt-0.5 block font-mono text-[10px] font-semibold tracking-tight text-accent-ink">by Trillionaire Designs {"</>"}</span>
+    </span>
+  );
+}
 
 const WORKSPACE_NAV = [
   { href: "/overview", label: "Overview", icon: LayoutDashboard },
@@ -46,7 +55,7 @@ export function Shell({ children, onCompact }: { children: ReactNode; onCompact:
   const online = useOnline();
   const persistError = usePersistError();
   const workspace = useWorkspace();
-  const { openActivityForm } = useUI();
+  const { openQuickAdd } = useUI();
 
   useEffect(() => {
     try {
@@ -74,7 +83,7 @@ export function Shell({ children, onCompact }: { children: ReactNode; onCompact:
         href={n.href}
         aria-current={active ? "page" : undefined}
         title={showLabel ? undefined : n.label}
-        className={cn("flex min-h-[40px] items-center gap-3 rounded-xl px-3 text-body font-medium transition-colors", active ? "bg-accent/10 text-accent" : "text-muted hover:bg-surface hover:text-fg", !showLabel && "justify-center px-0")}
+        className={cn("flex min-h-[40px] items-center gap-3 rounded-full px-3.5 text-body font-medium transition-colors", active ? "bg-accent font-semibold text-accent-fg" : "text-muted hover:bg-surface hover:text-fg", !showLabel && "justify-center px-0")}
       >
         <n.icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
         {showLabel ? n.label : <span className="sr-only">{n.label}</span>}
@@ -84,9 +93,9 @@ export function Shell({ children, onCompact }: { children: ReactNode; onCompact:
 
   return (
     <div className="min-h-screen bg-bg">
-      <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-surface/60 backdrop-blur md:flex", collapsed ? "w-[68px]" : "w-60")}>
-        <div className={cn("flex h-16 items-center", collapsed ? "justify-center" : "justify-between px-4")}>
-          {!collapsed && <span className="text-card">{APP_NAME}</span>}
+      <aside className={cn("fixed inset-y-0 left-0 z-30 hidden flex-col border-r border-line bg-bg md:flex", collapsed ? "w-[68px]" : "w-64")}>
+        <div className={cn("flex h-20 items-center", collapsed ? "justify-center" : "justify-between pl-5 pr-3")}>
+          {!collapsed && <Wordmark />}
           <IconButton label={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={toggle}>
             {collapsed ? <ChevronsRight className="h-4 w-4" /> : <ChevronsLeft className="h-4 w-4" />}
           </IconButton>
@@ -110,7 +119,7 @@ export function Shell({ children, onCompact }: { children: ReactNode; onCompact:
         </div>
       </aside>
 
-      <div className={cn("transition-[padding] duration-200", collapsed ? "md:pl-[68px]" : "md:pl-60")}>
+      <div className={cn("transition-[padding] duration-200", collapsed ? "md:pl-[68px]" : "md:pl-64")}>
         {workspace === "demo" && (
           <div className="flex items-center justify-center gap-3 bg-warning/15 px-4 py-2 text-center text-body text-warning" role="status">
             <span className="font-medium">Demo workspace — sample data only, not real records.</span>
@@ -129,13 +138,29 @@ export function Shell({ children, onCompact }: { children: ReactNode; onCompact:
             <WifiOff className="h-3.5 w-3.5" aria-hidden /> You&apos;re offline. Everything is stored on this device and keeps working.
           </div>
         )}
+        <header className="sticky top-0 z-20 hidden h-16 items-center justify-between gap-4 border-b border-line bg-bg/85 px-8 backdrop-blur md:flex">
+          {/* Overview and Activities carry their own quick-add bar, so the top bar offers one everywhere else. */}
+          {path.startsWith("/overview") || path.startsWith("/activities") ? (
+            <span />
+          ) : (
+            <button
+              type="button"
+              onClick={openQuickAdd}
+              className="flex h-10 w-full max-w-md items-center gap-3 rounded-full border border-line bg-bg px-4 text-left text-body text-muted shadow-card transition-colors hover:border-fg/40"
+            >
+              <Zap className="h-4 w-4 shrink-0 text-accent-ink" aria-hidden />
+              <span className="flex-1 truncate">Add anything: &ldquo;Gym 6pm every mon&rdquo;</span>
+              <Mic className="h-4 w-4 shrink-0" aria-hidden />
+              <kbd className="rounded-md border border-line bg-surface px-1.5 font-mono text-[11px] text-muted">N</kbd>
+              <span className="sr-only">Open quick add, with voice entry</span>
+            </button>
+          )}
+          <SyncBadge showSignIn={false} />
+        </header>
         <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-line bg-bg/85 px-4 backdrop-blur md:hidden">
-          <span className="text-card">{APP_NAME}</span>
+          <Wordmark size="md" />
           <div className="flex items-center gap-1">
             <SyncBadge showSignIn={false} />
-            <IconButton label="Add activity" onClick={() => openActivityForm({ mode: "create" })}>
-              <Plus className="h-5 w-5" />
-            </IconButton>
             <IconButton label="Compact widget" onClick={onCompact}>
               <PanelBottomOpen className="h-5 w-5" />
             </IconButton>
@@ -152,7 +177,8 @@ export function Shell({ children, onCompact }: { children: ReactNode; onCompact:
             const active = path.startsWith(n.href);
             return (
               <li key={n.href}>
-                <Link href={n.href} aria-current={active ? "page" : undefined} className={cn("flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium", active ? "text-accent" : "text-muted")}>
+                <Link href={n.href} aria-current={active ? "page" : undefined} className={cn("relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium", active ? "font-semibold text-fg" : "text-muted")}>
+                  {active && <span className="absolute top-0 h-[3px] w-8 rounded-b-full bg-accent" aria-hidden />}
                   <n.icon className="h-5 w-5" aria-hidden />
                   {n.label.replace("Financial Goals", "Money")}
                 </Link>
@@ -167,6 +193,17 @@ export function Shell({ children, onCompact }: { children: ReactNode; onCompact:
           </li>
         </ul>
       </nav>
+      {!more && (
+        <button
+          type="button"
+          onClick={openQuickAdd}
+          aria-label="Quick add, with voice"
+          className="fixed right-4 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-accent-fg shadow-float transition-transform active:scale-95 md:hidden"
+          style={{ bottom: "calc(4.5rem + env(safe-area-inset-bottom))" }}
+        >
+          <Plus className="h-7 w-7" strokeWidth={2.5} aria-hidden />
+        </button>
+      )}
       {more && (
         <div className="fixed inset-0 z-40 md:hidden" role="dialog" aria-modal="true" aria-label="More navigation">
           <button className="absolute inset-0 bg-black/40" aria-label="Close menu" onClick={() => setMore(false)} />

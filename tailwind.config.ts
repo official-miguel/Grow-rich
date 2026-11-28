@@ -16,6 +16,7 @@ const config: Config = {
         line: v("line"),
         accent: v("accent"),
         "accent-fg": v("accent-fg"),
+        "accent-ink": v("accent-ink"),
         success: v("success"),
         danger: v("danger"),
         warning: v("warning"),
@@ -32,7 +33,7 @@ const config: Config = {
         figure: ["32px", { lineHeight: "36px", letterSpacing: "-0.02em", fontWeight: "700" }],
       },
       spacing: { 1: "4px", 2: "8px", 3: "12px", 4: "16px", 6: "24px", 8: "32px", 12: "48px" },
-      borderRadius: { xl: "14px", "2xl": "20px" },
+      borderRadius: { xl: "14px", "2xl": "18px" }, // 18px = the brand card radius
       boxShadow: {
         card: "var(--shadow-card)",
         float: "var(--shadow-float)",

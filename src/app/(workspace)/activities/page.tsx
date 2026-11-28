@@ -221,11 +221,11 @@ function MonthGrid({ app, items, range, cursor, onPick }: { app: AppView; items:
               <span className={cn("tabular text-label font-medium", d === app.today && "rounded-full bg-accent px-1.5 text-accent-fg")}>{parseDate(d).d}</span>
               <span className="mt-auto hidden w-full space-y-0.5 sm:block">
                 {list.slice(0, 2).map((o) => (
-                  <span key={o.id} className="block truncate rounded bg-accent/10 px-1 text-[11px] text-accent">{o.title}</span>
+                  <span key={o.id} className="block truncate rounded bg-accent/10 px-1 text-[11px] text-accent-ink">{o.title}</span>
                 ))}
                 {list.length > 2 && <span className="block text-[11px] text-muted">+{list.length - 2} more</span>}
               </span>
-              {list.length > 0 && <span className="mt-auto text-[11px] font-medium text-accent sm:hidden">{list.length}</span>}
+              {list.length > 0 && <span className="mt-auto text-[11px] font-medium text-accent-ink sm:hidden">{list.length}</span>}
             </button>
           );
         })}

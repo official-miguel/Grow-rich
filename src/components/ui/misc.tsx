@@ -21,7 +21,7 @@ const tones: Record<Tone, string> = {
   success: "bg-success/12 text-success",
   danger: "bg-danger/12 text-danger",
   warning: "bg-warning/14 text-warning",
-  accent: "bg-accent/12 text-accent",
+  accent: "bg-accent/12 text-accent-ink",
 };
 
 export function Badge({ tone = "neutral", children, icon, className }: { tone?: Tone; children: ReactNode; icon?: ReactNode; className?: string }) {
@@ -140,7 +140,7 @@ export function Menu({ trigger, items, align = "end" }: { trigger: (p: { onClick
                 setOpen(false);
                 it.onSelect();
               }}
-              className={cn("flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-body hover:bg-surface disabled:opacity-40", it.danger && "text-danger")}
+              className={cn("flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-body hover:bg-surface disabled:opacity-40 md:py-2", it.danger && "text-danger")}
             >
               {it.icon}
               {it.label}

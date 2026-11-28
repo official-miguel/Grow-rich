@@ -2,13 +2,15 @@
 
 import { motion, useReducedMotion } from "framer-motion";
 import { Check, CircleDot, MapPin, Repeat, X, Clock, CalendarClock, Ban, AlertTriangle } from "lucide-react";
+import { rescheduleOptions } from "@/features/activities/reschedule-options";
 import { displayStatus, STATUS_LABEL } from "@/features/activities/schedule";
 import { useActions } from "@/hooks/use-actions";
 import type { AppView } from "@/hooks/use-app";
 import { completionOf } from "@/lib/services/activity-service";
 import { cn } from "@/lib/cn";
 import type { DisplayStatus, Occurrence } from "@/types";
-import { Badge, type Tone } from "@/components/ui/misc";
+import { IconButton } from "@/components/ui/button";
+import { Badge, Menu, type Tone } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { useUI } from "@/components/layout/ui-context";
 
@@ -65,6 +67,32 @@ export function useCompleteHandler(app: AppView, method: "widget" | "manual") {
   };
 }
 
+/** One tap from any row: move it to a sensible slot, or pick your own date and time. */
+export function RescheduleMenu({ app, o }: { app: AppView; o: Occurrence }) {
+  const actions = useActions();
+  const toast = useToast();
+  const ui = useUI();
+  const items = rescheduleOptions(o, app.nowMs, app.tz).map((opt) => ({
+    label: `${opt.label} · ${opt.detail}`,
+    onSelect: () => {
+      const r = actions.reschedule(o.id, opt.input);
+      if (r.ok) toast.success(`Moved “${o.title}”: ${opt.label.toLowerCase()}, ${opt.detail}. The original stays in your history.`);
+      else toast.error(r.error.message);
+    },
+  }));
+  items.push({ label: "Pick date and time…", onSelect: () => ui.openActivity(o.id, "reschedule") });
+  return (
+    <Menu
+      trigger={(p) => (
+        <IconButton label={`Reschedule ${o.title}`} {...p}>
+          <CalendarClock className="h-4 w-4" aria-hidden />
+        </IconButton>
+      )}
+      items={items}
+    />
+  );
+}
+
 export function ActivityRow({ app, o, compact, showDate, highlight, method = "manual" }: { app: AppView; o: Occurrence; compact?: boolean; showDate?: boolean; highlight?: boolean; method?: "widget" | "manual" }) {
   const ui = useUI();
   const status = useOccurrenceStatus(app, o);
@@ -87,7 +115,7 @@ export function ActivityRow({ app, o, compact, showDate, highlight, method = "ma
         whileTap={reduce ? undefined : { scale: 0.88 }}
         className={cn(
           "flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 transition-colors duration-200 md:h-6 md:w-6",
-          done ? "border-success bg-success text-white" : missed ? (o.required ? "border-danger text-danger" : "border-line text-muted") : inactive ? "border-line text-muted opacity-60" : "border-muted/60 text-transparent hover:border-accent hover:text-accent",
+          done ? "border-success bg-success text-white" : missed ? (o.required ? "border-danger text-danger" : "border-line text-muted") : inactive ? "border-line text-muted opacity-60" : "border-muted/60 text-transparent hover:border-accent hover:text-accent-ink",
         )}
       >
         {done ? <Check className="h-4 w-4" strokeWidth={3} /> : missed ? <AlertTriangle className="h-3.5 w-3.5" /> : <Check className="h-4 w-4" strokeWidth={3} />}
@@ -113,7 +141,12 @@ export function ActivityRow({ app, o, compact, showDate, highlight, method = "ma
           {goal && !compact && <span className="truncate">→ {goal.title}</span>}
         </div>
       </button>
-      {!compact && <StatusBadge status={status} optional={!o.required} />}
+      {!compact && (
+        <span className={status === "upcoming" ? "hidden sm:inline-flex" : "inline-flex"}>
+          <StatusBadge status={status} optional={!o.required} />
+        </span>
+      )}
+      {!compact && canTick && <RescheduleMenu app={app} o={o} />}
       {compact && (missed || status === "in_progress") && <StatusBadge status={status} optional={!o.required} />}
     </div>
   );

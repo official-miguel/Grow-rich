@@ -1,7 +1,9 @@
 "use client";
 
-import { CornerDownLeft, History, Zap } from "lucide-react";
-import { useId, useMemo, useState } from "react";
+import { CornerDownLeft, History, Mic, Square, Zap } from "lucide-react";
+import { useId, useMemo, useRef, useState } from "react";
+import { normalizeSpeech } from "@/features/activities/speech";
+import { useSpeech } from "@/hooks/use-speech";
 import { Badge } from "@/components/ui/misc";
 import { useToast } from "@/components/ui/toast";
 import { parseQuickAdd, suggestTemplates, templateFromSeries } from "@/features/activities/quick-add";
@@ -31,7 +33,20 @@ export function QuickAdd({ app, className, autoFocus, onAdded }: { app: AppView;
   const [base, setBase] = useState<Partial<ActivityInput> | null>(null);
   const [error, setError] = useState("");
   const helpId = useId();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [heard, setHeard] = useState(false);
   const prof = app.state.profile;
+
+  // Voice: the transcript fills the same box, so you see (and can fix) exactly what will be added before you confirm.
+  const speech = useSpeech((t, interim) => {
+    setText(normalizeSpeech(t));
+    setBase(null);
+    setError("");
+    if (!interim) {
+      setHeard(true);
+      inputRef.current?.focus();
+    }
+  });
 
   const result = useMemo(
     () => parseQuickAdd(text, { today: app.today, nowTime: localTimeOf(app.nowMs, app.tz), defaultReminder: prof.reminders.enabled ? prof.reminders.defaultMinutes : null }, base ?? {}),
@@ -54,9 +69,11 @@ export function QuickAdd({ app, className, autoFocus, onAdded }: { app: AppView;
   }
 
   function reset() {
+    speech.stop();
     setText("");
     setBase(null);
     setError("");
+    setHeard(false);
   }
 
   function submit(e: React.FormEvent) {
@@ -76,14 +93,16 @@ export function QuickAdd({ app, className, autoFocus, onAdded }: { app: AppView;
   return (
     <form onSubmit={submit} className={cn("space-y-2", className)} aria-label="Quick add activity">
       <div className="relative">
-        <Zap className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-accent" aria-hidden />
+        <Zap className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-accent-ink" aria-hidden />
         <input
+          ref={inputRef}
           value={text}
           autoFocus={autoFocus}
           data-autofocus
           onChange={(e) => {
             setText(e.target.value);
             setError("");
+            setHeard(false);
             if (base && !e.target.value.trim()) setBase(null);
           }}
           onKeyDown={(e) => e.key === "Escape" && reset()}
@@ -91,12 +110,43 @@ export function QuickAdd({ app, className, autoFocus, onAdded }: { app: AppView;
           aria-describedby={helpId}
           placeholder="Quick add: Gym 6-7pm every mon wed fri !high"
           maxLength={200}
-          className="h-11 w-full rounded-xl border border-line bg-bg pl-9 pr-10 text-body text-fg placeholder:text-muted/80 transition-colors hover:border-muted/60 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25"
+          className={cn(
+            "h-12 w-full rounded-full border border-line bg-bg pl-10 text-body text-fg shadow-card placeholder:text-muted/80 transition-colors hover:border-muted/60 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25",
+            speech.supported ? "pr-24" : "pr-12",
+          )}
         />
-        <button type="submit" disabled={!input} aria-label="Add activity" className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted transition-colors enabled:hover:bg-accent/10 enabled:hover:text-accent disabled:opacity-40">
-          <CornerDownLeft className="h-4 w-4" aria-hidden />
-        </button>
+        <div className="absolute right-1.5 top-1/2 flex -translate-y-1/2 items-center gap-1">
+          {speech.supported && (
+            <button
+              type="button"
+              onClick={speech.listening ? speech.stop : speech.start}
+              aria-pressed={speech.listening}
+              aria-label={speech.listening ? "Stop listening" : "Speak your activity"}
+              title={speech.listening ? "Stop listening" : "Speak your activity"}
+              className={cn(
+                "flex h-9 w-9 items-center justify-center rounded-full transition-colors",
+                speech.listening ? "animate-pulse bg-accent text-accent-fg motion-reduce:animate-none" : "text-muted hover:bg-surface hover:text-fg",
+              )}
+            >
+              {speech.listening ? <Square className="h-4 w-4 fill-current" aria-hidden /> : <Mic className="h-[18px] w-[18px]" aria-hidden />}
+            </button>
+          )}
+          <button type="submit" disabled={!input} aria-label="Add activity" className="flex h-9 w-9 items-center justify-center rounded-full bg-fg text-bg transition-opacity enabled:hover:opacity-85 disabled:bg-surface disabled:text-muted disabled:opacity-60">
+            <CornerDownLeft className="h-4 w-4" aria-hidden />
+          </button>
+        </div>
       </div>
+      {speech.listening && (
+        <p role="status" className="text-label text-muted">
+          Listening… say something like &ldquo;Gym tomorrow at six pm every Monday&rdquo;. Your browser&apos;s speech service turns your voice into text.
+        </p>
+      )}
+      {heard && !speech.listening && input && <p className="text-label text-muted">Heard you. Check it below, then press Enter or the arrow to add.</p>}
+      {speech.error && (
+        <p role="alert" className="text-label text-danger">
+          {speech.error}
+        </p>
+      )}
 
       {suggestions.length > 0 && (
         <ul aria-label="Repeat an earlier activity" className="flex flex-wrap gap-1.5">
@@ -108,7 +158,7 @@ export function QuickAdd({ app, className, autoFocus, onAdded }: { app: AppView;
                   setBase(templateFromSeries(s));
                   setText(s.title);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-label text-fg transition-colors hover:border-accent hover:text-accent"
+                className="inline-flex items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-label text-fg transition-colors hover:border-accent hover:text-accent-ink"
               >
                 <History className="h-3 w-3" aria-hidden />
                 {s.title}

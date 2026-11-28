@@ -7,34 +7,38 @@
    (space-separated RGB so Tailwind opacity modifiers work).
 ------------------------------------------------------------------- */
 :root {
+  /* Trillionaire Designs brand: white first, ink #0A0A0A, signature lime #32CD32. */
   --bg: 255 255 255;
-  --surface: 245 245 247;
+  --surface: 246 246 246;
   --elevated: 255 255 255;
-  --fg: 29 29 31;
-  --muted: 134 134 139;
-  --line: 229 229 234;
-  --accent: 0 122 255;
-  --accent-fg: 255 255 255;
+  --fg: 10 10 10;
+  --muted: 107 107 107; /* brand --dim #6b6b6b, 5.3:1 on white */
+  --line: 232 232 232;
+  --accent: 50 205 50; /* lime: fills, bars, rings, borders */
+  --accent-fg: 10 10 10; /* ink on lime (the brand never puts white on lime) */
+  --accent-ink: 28 127 28; /* darker green for TEXT and focus rings on white (5.1:1) */
   --success: 22 163 74;
   --danger: 220 38 38;
   --warning: 217 119 6;
-  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.03);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.04);
   --shadow-float: 0 18px 50px -12px rgb(0 0 0 / 0.28), 0 4px 14px rgb(0 0 0 / 0.08);
   --scrim: 0 0 0 / 0.35;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  --font-script: "Grand Hotel", "Snell Roundhand", "Brush Script MT", cursive;
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --bg: 0 0 0;
-  --surface: 28 28 30;
-  --elevated: 44 44 46;
-  --fg: 245 245 247;
-  --muted: 152 152 157;
-  --line: 56 56 58;
-  --accent: 10 132 255;
-  --accent-fg: 255 255 255;
-  --success: 48 209 88;
+  --bg: 10 10 10;
+  --surface: 19 19 19; /* brand --card #131313 */
+  --elevated: 25 25 25; /* brand --card-2 #191919 */
+  --fg: 242 242 242; /* brand --text #f2f2f2 */
+  --muted: 163 163 163; /* brand --muted #a3a3a3 */
+  --line: 34 34 34; /* brand --line #222 */
+  --accent: 50 205 50;
+  --accent-fg: 10 10 10;
+  --accent-ink: 50 205 50; /* lime reads fine on ink */
+  --success: 52 211 100;
   --danger: 255 105 97;
   --warning: 255 179 64;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.5);
@@ -59,19 +63,25 @@ body {
   overflow-x: hidden;
 }
 
+.wordmark {
+  font-family: var(--font-script);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
   font-feature-settings: "tnum" 1;
 }
 
 *:focus-visible {
-  outline: 2px solid rgb(var(--accent));
+  outline: 2px solid rgb(var(--accent-ink));
   outline-offset: 2px;
   border-radius: 8px;
 }
 
 ::selection {
-  background: rgb(var(--accent) / 0.25);
+  background: rgb(var(--accent) / 0.35);
 }
 
 input[type="date"],

@@ -39,7 +39,7 @@ export function defaultProfile(): Profile {
     weekStart: 1,
     dateFormat: "DMY",
     timeFormat: "24h",
-    theme: "system",
+    theme: "light",
     defaultWidgetSize: "medium",
     startInWidgetMode: false,
     showWidgetInWorkspace: false,

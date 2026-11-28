@@ -45,7 +45,7 @@ export function StarterPacks({ app }: { app: AppView }) {
                 onClick={() => add(p)}
                 className="flex w-full items-center gap-3 rounded-xl border border-line bg-bg px-3 py-2.5 text-left transition-colors enabled:hover:border-accent disabled:opacity-60"
               >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">{done ? <Check className="h-4 w-4" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}</span>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent-ink">{done ? <Check className="h-4 w-4" aria-hidden /> : <Plus className="h-4 w-4" aria-hidden />}</span>
                 <span className="min-w-0">
                   <span className="block text-body font-medium">{p.title}</span>
                   <span className="block truncate text-label text-muted">{p.blurb}</span>

@@ -45,7 +45,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={api}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-4 z-[200] flex flex-col items-center gap-2 px-4" role="region" aria-label="Notifications" aria-live="polite">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-[200] flex flex-col items-center gap-2 px-4 md:bottom-4" role="region" aria-label="Notifications" aria-live="polite">
         <AnimatePresence>
           {items.map((t) => {
             const I = Icon[t.kind];
@@ -60,11 +60,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 role={t.kind === "error" ? "alert" : "status"}
                 className="pointer-events-auto flex max-w-md items-center gap-3 rounded-xl border border-line bg-elevated px-4 py-3 shadow-float"
               >
-                <I className={cn("h-5 w-5 shrink-0", t.kind === "success" && "text-success", t.kind === "error" && "text-danger", t.kind === "info" && "text-accent")} aria-hidden />
+                <I className={cn("h-5 w-5 shrink-0", t.kind === "success" && "text-success", t.kind === "error" && "text-danger", t.kind === "info" && "text-accent-ink")} aria-hidden />
                 <span className="text-body">{t.message}</span>
                 {t.action && (
                   <button
-                    className="shrink-0 rounded-md px-2 py-1 text-body font-semibold text-accent hover:bg-accent/10"
+                    className="shrink-0 rounded-md px-2 py-1 text-body font-semibold text-accent-ink hover:bg-accent/10"
                     onClick={() => {
                       t.action!.onClick();
                       dismiss(t.id);

@@ -55,7 +55,7 @@ export default function LoginPage() {
             <Button type="submit" className="w-full" loading={busy}>
               {mode === "in" ? "Sign in" : "Create account"}
             </Button>
-            <button type="button" className="w-full text-center text-body text-accent" onClick={() => setMode(mode === "in" ? "up" : "in")}>
+            <button type="button" className="w-full text-center text-body text-accent-ink" onClick={() => setMode(mode === "in" ? "up" : "in")}>
               {mode === "in" ? "New here? Create an account" : "Have an account? Sign in"}
             </button>
           </form>

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 afterEach(cleanup);
@@ -27,6 +27,70 @@ async function mount() {
   );
   return { store, baseline };
 }
+
+describe("voice entry", () => {
+  type Handlers = { onresult?: (e: unknown) => void; onerror?: (e: { error: string }) => void; onend?: () => void };
+  let live: Handlers | null = null;
+  class FakeRecognition {
+    lang = "";
+    continuous = false;
+    interimResults = false;
+    maxAlternatives = 1;
+    onresult: Handlers["onresult"] = undefined;
+    onerror: Handlers["onerror"] = undefined;
+    onend: Handlers["onend"] = undefined;
+    start() {
+      live = this;
+    }
+    stop() {
+      this.onend?.();
+    }
+    abort() {}
+  }
+  const heard = (transcript: string, isFinal: boolean) => ({ results: [Object.assign([{ transcript }], { isFinal })] });
+
+  it("has no mic button when the browser cannot recognise speech", async () => {
+    await mount();
+    expect(screen.queryByRole("button", { name: /Speak your activity/ })).toBeNull();
+  });
+
+  it("fills the box with the cleaned-up transcript, shows what it understood, and adds on confirm", async () => {
+    (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FakeRecognition;
+    try {
+      const { store, baseline } = await mount();
+      const box = screen.getByLabelText("Quick add") as HTMLInputElement;
+      fireEvent.click(await screen.findByRole("button", { name: /Speak your activity/ }));
+      expect(screen.getByRole("button", { name: /Stop listening/ })).toBeTruthy();
+      act(() => live!.onresult!(heard("gym tomorrow at six thirty p.m. every monday", false)));
+      expect(box.value).toBe("Gym tomorrow at 6:30pm every monday"); // live while speaking
+      act(() => live!.onresult!(heard("gym tomorrow at six thirty p.m. every monday", true)));
+      act(() => live!.onend!());
+      expect(screen.getByText("Tomorrow")).toBeTruthy();
+      expect(screen.getByText("18:30")).toBeTruthy();
+      expect(screen.getByText(/Heard you/)).toBeTruthy();
+      expect(store.getState()!.series).toHaveLength(baseline); // speaking alone never adds anything
+      fireEvent.submit(box.closest("form")!);
+      const s = store.getState()!.series;
+      expect(s).toHaveLength(baseline + 1);
+      expect(s[baseline]).toMatchObject({ title: "Gym", startTime: "18:30" });
+      expect(s[baseline].recurrence).toMatchObject({ freq: "weekly", weekdays: [1] });
+    } finally {
+      delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
+    }
+  });
+
+  it("explains a blocked microphone in plain words", async () => {
+    (window as unknown as { webkitSpeechRecognition: unknown }).webkitSpeechRecognition = FakeRecognition;
+    try {
+      await mount();
+      fireEvent.click(await screen.findByRole("button", { name: /Speak your activity/ }));
+      act(() => live!.onerror!({ error: "not-allowed" }));
+      expect(screen.getAllByRole("alert").some((a) => /microphone is blocked/i.test(a.textContent ?? ""))).toBe(true);
+    } finally {
+      delete (window as unknown as { webkitSpeechRecognition?: unknown }).webkitSpeechRecognition;
+    }
+  });
+});
 
 describe("press N to add", () => {
   it("opens quick add from anywhere, but not while typing or over another dialog", async () => {

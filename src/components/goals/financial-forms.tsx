@@ -220,7 +220,7 @@ export function TransactionForm({ app }: { app: AppView }) {
                 key={q.label}
                 type="button"
                 onClick={() => (setAmount(minorToDecimalString(q.minor, cur)), setErrors({}))}
-                className="rounded-full border border-line bg-surface px-2.5 py-1 text-label text-fg transition-colors hover:border-accent hover:text-accent"
+                className="rounded-full border border-line bg-surface px-2.5 py-1 text-label text-fg transition-colors hover:border-accent hover:text-accent-ink"
               >
                 {q.label} <span className="tabular text-muted">{app.fmtMoney(q.minor, cur)}</span>
               </button>

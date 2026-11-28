@@ -9,7 +9,8 @@ const out = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../publi
 mkdirSync(out, { recursive: true });
 
 // Artwork in a 512 x 512 space (same numbers as icon.svg).
-const BG = [0x00, 0x7a, 0xff];
+const BG = [0x0a, 0x0a, 0x0a]; // brand ink
+const LIME = [0x32, 0xcd, 0x32]; // brand lime
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
 function sample(x, y) {
@@ -21,12 +22,12 @@ function sample(x, y) {
   const dx = x - 256;
   const dy = y - 256;
   const d = Math.hypot(dx, dy);
-  if (Math.abs(d - 150) <= 18) over([255, 255, 255], 0.35); // faint ring
+  if (Math.abs(d - 150) <= 18) over(LIME, 0.28); // faint ring
   // quarter arc from top (256,106) clockwise to right (406,256), round caps
   const ang = Math.atan2(dy, dx); // -PI/2 = top, 0 = right
   const onArc = Math.abs(d - 150) <= 18 && ang >= -Math.PI / 2 && ang <= 0;
   const cap = (cx, cy) => Math.hypot(x - cx, y - cy) <= 18;
-  if (onArc || cap(256, 106) || cap(406, 256)) over([255, 255, 255], 1);
+  if (onArc || cap(256, 106) || cap(406, 256)) over(LIME, 1);
   if (d <= 34) over([255, 255, 255], 1); // centre dot
   return c;
 }

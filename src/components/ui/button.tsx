@@ -4,19 +4,20 @@ import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { cn } from "@/lib/cn";
 
-type Variant = "primary" | "secondary" | "ghost" | "danger";
+type Variant = "primary" | "secondary" | "ghost" | "danger" | "ink";
 type Size = "sm" | "md" | "lg";
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-accent-fg hover:opacity-90 active:opacity-80",
-  secondary: "bg-surface text-fg hover:bg-line/60 border border-line",
+  primary: "bg-accent text-accent-fg font-semibold hover:brightness-95 active:brightness-90",
+  ink: "bg-fg text-bg font-semibold hover:opacity-90 active:opacity-80",
+  secondary: "bg-bg text-fg border border-line hover:border-fg/40",
   ghost: "bg-transparent text-fg hover:bg-surface",
   danger: "bg-danger text-white hover:opacity-90",
 };
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-label gap-1.5 rounded-lg",
-  md: "h-10 px-4 text-body gap-2 rounded-xl",
-  lg: "h-12 px-6 text-[15px] gap-2 rounded-xl",
+  sm: "h-8 px-3.5 text-label gap-1.5 rounded-full",
+  md: "h-10 px-5 text-body gap-2 rounded-full",
+  lg: "h-12 px-7 text-[15px] gap-2 rounded-full",
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -68,7 +69,7 @@ export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(functio
       aria-label={label}
       title={label}
       className={cn(
-        "inline-flex items-center justify-center rounded-lg text-muted transition-colors duration-150 hover:bg-surface hover:text-fg disabled:opacity-40",
+        "inline-flex items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface hover:text-fg disabled:opacity-40",
         size === "sm" ? "h-8 w-8" : "h-10 w-10 md:h-9 md:w-9",
         active && "bg-surface text-fg",
         className,

@@ -12,6 +12,7 @@ import { useUI } from "@/components/layout/ui-context";
 import { useActions } from "@/hooks/use-actions";
 import type { AppView } from "@/hooks/use-app";
 import { completionOf, type EditScope } from "@/lib/services/activity-service";
+import { rescheduleOptions } from "@/features/activities/reschedule-options";
 import { templateFromSeries } from "@/features/activities/quick-add";
 import { addDays, formatLongDate, formatDate } from "@/lib/dates";
 import type { ActivityInput } from "@/lib/validation/schemas";
@@ -44,7 +45,7 @@ function Inner({ app, id, onClose, onEdit }: { app: AppView; id: string | null; 
       setDate(o.date);
       setStart(o.startTime);
       setEnd(o.endTime ?? "");
-      setMode("view");
+      setMode(ui.ui.activityMode === "reschedule" ? "reschedule" : "view");
       setNote("");
       setErrors({});
     }
@@ -193,7 +194,7 @@ function Inner({ app, id, onClose, onEdit }: { app: AppView; id: string | null; 
               <>
                 <dt className="flex items-center gap-1 text-muted">{goal.kind === "financial" ? <Wallet className="h-4 w-4" aria-hidden /> : <Target className="h-4 w-4" aria-hidden />} Goal</dt>
                 <dd>
-                  <button className="text-accent hover:underline" onClick={() => { onClose(); goal.kind === "financial" ? ui.openFinancialGoal(goal.id) : ui.openPersonalGoal(goal.id); }}>
+                  <button className="text-accent-ink hover:underline" onClick={() => { onClose(); goal.kind === "financial" ? ui.openFinancialGoal(goal.id) : ui.openPersonalGoal(goal.id); }}>
                     {goal.title}
                   </button>
                 </dd>
@@ -217,7 +218,7 @@ function Inner({ app, id, onClose, onEdit }: { app: AppView; id: string | null; 
             {movedTo && (
               <>
                 <dt className="text-muted">Moved to</dt>
-                <dd><button className="text-accent hover:underline" onClick={() => ui.openActivity(movedTo.id)}>{formatDate(movedTo.date, app.state.profile.dateFormat)} {app.fmtTime(movedTo.startTime)}</button></dd>
+                <dd><button className="text-accent-ink hover:underline" onClick={() => ui.openActivity(movedTo.id)}>{formatDate(movedTo.date, app.state.profile.dateFormat)} {app.fmtTime(movedTo.startTime)}</button></dd>
               </>
             )}
             {movedFrom && (
@@ -236,6 +237,9 @@ function Inner({ app, id, onClose, onEdit }: { app: AppView; id: string | null; 
           {status === "missed" && o.required && !completion && (
             <p className="rounded-xl bg-danger/10 p-3 text-body text-danger">This required activity wasn&apos;t completed by its deadline, so this day is red. If you did do it, you can record a correction; it stays visible in your history.</p>
           )}
+          {status === "missed" && !o.required && !completion && (
+            <p className="rounded-xl bg-surface p-3 text-body text-muted">This optional activity is past its deadline, so it can no longer be moved. Past activities stay in your history. Use &ldquo;Do again tomorrow&rdquo; to plan it again.</p>
+          )}
           {history.length > 0 && (
             <details className="text-label text-muted">
               <summary className="cursor-pointer font-medium">History</summary>
@@ -252,6 +256,18 @@ function Inner({ app, id, onClose, onEdit }: { app: AppView; id: string | null; 
       )}
       {mode === "reschedule" && (
         <form id="resched" onSubmit={doReschedule} className="space-y-4" noValidate>
+          <div role="group" aria-label="Quick picks" className="flex flex-wrap gap-1.5">
+            {rescheduleOptions(o, app.nowMs, app.tz).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => (setDate(opt.input.date), setStart(opt.input.startTime), setEnd(opt.input.endTime ?? ""), setErrors({}))}
+                className="rounded-full border border-line bg-bg px-3 py-1.5 text-label text-fg transition-colors hover:border-accent"
+              >
+                {opt.label} <span className="text-muted">{opt.detail}</span>
+              </button>
+            ))}
+          </div>
           <p className="text-body text-muted">The original stays in your history marked as rescheduled; the new time becomes the commitment.</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <Input label="Date" type="date" min={app.today} value={date} onChange={(e) => setDate(e.target.value)} error={errors.date} />
