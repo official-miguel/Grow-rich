@@ -1,7 +1,0 @@
-{
-  "version": "0.0.1",
-  "configurations": [
-    { "name": "focus-dev", "runtimeExecutable": "npm", "runtimeArgs": ["run", "dev", "--", "-p", "3111"], "port": 3111 },
-    { "name": "focus-prod", "runtimeExecutable": "npm", "runtimeArgs": ["run", "start", "--", "-p", "3112"], "port": 3112 }
-  ]
-}
