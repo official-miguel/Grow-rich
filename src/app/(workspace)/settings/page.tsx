@@ -34,7 +34,7 @@ export default function SettingsPage() {
 
 function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <Card className="p-6">
+    <Card className="p-4 sm:p-6">
       <h2 className="mb-4 flex items-center gap-2 text-card">
         <span className="text-muted">{icon}</span>
         {title}
@@ -319,7 +319,7 @@ function Settings({ app }: { app: AppView }) {
 
   return (
     <>
-      <PageHeader title="Settings" subtitle="Make it yours." />
+      <PageHeader eyebrow="Preferences" title="Settings" subtitle="Make it yours." />
       <div className="mx-auto max-w-2xl space-y-6">
         <Section icon={<User className="h-5 w-5" />} title="Profile & preferences">
           <form onSubmit={saveProfile} className="space-y-4" noValidate>

@@ -10,14 +10,14 @@ export default function ChainPage() {
   if (!app) return null;
   return (
     <>
-      <PageHeader title="My Chain" subtitle="One missed required activity makes the entire day red." />
+      <PageHeader eyebrow="Consistency" title="My Chain" subtitle="One missed required activity makes the entire day red." />
       <div className="space-y-6">
         <StreakStats app={app} />
         <Card className="p-4 sm:p-6">
           <ChainCalendar app={app} />
         </Card>
         <Card className="space-y-2 p-5 text-body text-muted">
-          <p className="font-semibold text-fg">How your chain works</p>
+          <p className="eyebrow text-muted">How your chain works</p>
           <ul className="list-disc space-y-1 pl-5">
             <li><b className="text-success">Green</b>: every required activity that day was completed.</li>
             <li><b className="text-danger">Red</b>: at least one required activity wasn&apos;t completed by its deadline (its end time, or the end of the day if it has none).</li>

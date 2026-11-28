@@ -36,7 +36,7 @@ function Page({ app }: { app: AppView }) {
 
   return (
     <>
-      <PageHeader title="Insights" subtitle="Calculated from your real records." />
+      <PageHeader eyebrow="Insights" title="Insights" subtitle="Calculated from your real records." />
       {!hasData ? (
         <Card className="p-6">
           <EmptyState icon={<BarChart3 className="h-6 w-6" />} title="Nothing to measure yet" description="Add activities and goals, and your insights will appear here." />
@@ -58,7 +58,7 @@ function Page({ app }: { app: AppView }) {
 
           {ins && (
             <>
-              <div className="grid gap-3 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 {[
                   ["Completed", ins.completed],
                   ["Missed", ins.missed],
@@ -66,8 +66,8 @@ function Page({ app }: { app: AppView }) {
                   ["Completion rate", ins.rate === null ? "—" : `${ins.rate}%`],
                 ].map(([l, v]) => (
                   <Card key={l as string} className="p-4">
-                    <p className="text-label text-muted">{l}</p>
-                    <p className="text-section tabular">{v}</p>
+                    <p className="eyebrow text-[10px] text-muted">{l}</p>
+                    <p className="mt-1 text-section tabular">{v}</p>
                   </Card>
                 ))}
               </div>
@@ -83,13 +83,13 @@ function Page({ app }: { app: AppView }) {
                       <div key={d.date} title={`${d.date}: ${d.completed} done, ${d.missed} missed`} className="flex h-full min-w-[6px] flex-1 flex-col justify-end gap-px">
                         <div className="rounded-sm bg-line" style={{ height: h(open) }} />
                         <div className="rounded-sm bg-danger" style={{ height: h(d.missed) }} />
-                        <div className="rounded-sm bg-success" style={{ height: h(d.completed) }} />
+                        <div className="rounded-sm bg-accent" style={{ height: h(d.completed) }} />
                       </div>
                     );
                   })}
                 </div>
                 <div className="mt-2 flex items-center gap-4 text-label text-muted">
-                  <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-success" />Completed</span>
+                  <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-accent" />Completed</span>
                   <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-danger" />Missed</span>
                   <span className="flex items-center gap-1"><i className="h-2 w-2 rounded-sm bg-line" />Open</span>
                 </div>

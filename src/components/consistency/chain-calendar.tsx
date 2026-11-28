@@ -22,28 +22,37 @@ export const STATUS_META: Record<DayStatus, { label: string; tone: Tone; cell: s
 
 export function StreakStats({ app }: { app: AppView }) {
   const st = useMemo(() => chainStats(app.state, app.nowMs), [app.state, app.nowMs]);
-  const items = [
-    { label: "Current streak", value: `${st.currentStreak}`, unit: st.currentStreak === 1 ? "day" : "days", icon: <Flame className="h-4 w-4 text-warning" aria-hidden /> },
+  const tiles = [
     { label: "Longest streak", value: `${st.longestStreak}`, unit: st.longestStreak === 1 ? "day" : "days" },
     { label: "Green days", value: `${st.greenDays}`, unit: "" },
     { label: "Red days", value: `${st.redDays}`, unit: "" },
     { label: "Completion rate", value: st.completionRate === null ? "—" : `${st.completionRate}`, unit: st.completionRate === null ? "" : "%" },
   ];
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-      {items.map((i) => (
-        <div key={i.label} className="rounded-xl bg-surface p-3">
-          <dt className="flex items-center gap-1 text-label text-muted">
-            {i.icon}
-            {i.label}
-          </dt>
-          <dd className="tabular text-section">
-            {i.value}
-            {i.unit && <span className="ml-1 text-body font-normal text-muted">{i.unit}</span>}
-          </dd>
-        </div>
-      ))}
-    </dl>
+    <div className="space-y-3">
+      <div className="ink-card rounded-3xl p-5 shadow-float">
+        <span className="ink-fx" aria-hidden />
+        <p className="eyebrow relative z-10 flex items-center gap-2 text-accent">
+          <Flame className="h-4 w-4" aria-hidden /> Current streak
+        </p>
+        <p className="relative z-10 mt-2 text-[56px] font-bold leading-none tracking-tight tabular">
+          {st.currentStreak}
+          <span className="ml-2 text-[18px] font-semibold text-white/60">{st.currentStreak === 1 ? "day" : "days"}</span>
+        </p>
+        <p className="relative z-10 mt-2 text-body text-white/65">{st.currentStreak > 0 ? "Every required activity, every day. Keep the chain green." : "Complete every required activity in a day to start your chain."}</p>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {tiles.map((i) => (
+          <div key={i.label} className="rounded-2xl bg-surface p-4">
+            <dt className="eyebrow text-[10px] text-muted">{i.label}</dt>
+            <dd className="mt-1 text-section tabular">
+              {i.value}
+              {i.unit && <span className="ml-1 text-body font-normal text-muted">{i.unit}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
@@ -120,11 +129,11 @@ export function ChainCalendar({ app, initialDate, compact }: { app: AppView; ini
                 aria-label={`${formatLongDate(e.date)}: ${m.label}${e.requiredTotal ? `, ${e.completed} of ${e.requiredTotal} required done` : ""}`}
                 onClick={() => setSelected(e.date)}
                 className={cn(
-                  "relative flex flex-col items-center justify-center rounded-xl border text-body transition-all duration-150",
+                  "relative flex flex-col items-center justify-center rounded-2xl border text-body transition-all duration-150",
                   compact ? "h-10" : "h-12 sm:h-14",
                   m.cell,
                   !inMonth && "opacity-35",
-                  isSel && "ring-2 ring-accent ring-offset-1 ring-offset-bg",
+                  isSel && "ring-2 ring-fg ring-offset-1 ring-offset-bg",
                 )}
               >
                 <span className={cn("tabular text-label font-medium", isToday && "rounded-full bg-accent px-1.5 text-accent-fg")}>{parseDate(e.date).d}</span>
@@ -138,7 +147,7 @@ export function ChainCalendar({ app, initialDate, compact }: { app: AppView; ini
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-label text-muted" aria-label="Legend">
         {(["green", "red", "pending", "neutral", "future"] as DayStatus[]).map((s) => (
           <li key={s} className="flex items-center gap-1.5">
-            <span className={cn("flex h-5 w-5 items-center justify-center rounded-md border", STATUS_META[s].cell)}>{STATUS_META[s].icon}</span>
+            <span className={cn("flex h-5 w-5 items-center justify-center rounded-full border", STATUS_META[s].cell)}>{STATUS_META[s].icon}</span>
             {STATUS_META[s].label}
           </li>
         ))}

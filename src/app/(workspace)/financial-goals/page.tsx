@@ -2,14 +2,15 @@
 
 import { Pin, Plus, Wallet } from "lucide-react";
 import { useState } from "react";
-import { PriorityBadge } from "@/components/goals/goal-bits";
+import { GoalCard, FINANCIAL_GRADIENT } from "@/components/goals/goal-card";
+import { PaceNote, PriorityBadge } from "@/components/goals/goal-bits";
 import { useUI } from "@/components/layout/ui-context";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/form";
 import { Badge, Card, EmptyState, ProgressBar } from "@/components/ui/misc";
 import { useApp, type AppView } from "@/hooks/use-app";
-import { financialProgress, PRIORITY_RANK, selectWidgetGoal, txsForGoal } from "@/features/financial-goals/calc";
+import { financialProgress, goalPace, PRIORITY_RANK, selectWidgetGoal, txsForGoal } from "@/features/financial-goals/calc";
 import { diffDays } from "@/lib/dates";
 
 type Filter = "active" | "completed" | "archived";
@@ -40,6 +41,7 @@ function Page({ app }: { app: AppView }) {
   return (
     <>
       <PageHeader
+        eyebrow="Money"
         title="Financial Goals"
         subtitle="Manual tracking, mathematically exact. Not a bank connection."
         actions={
@@ -51,11 +53,15 @@ function Page({ app }: { app: AppView }) {
       {totals.size > 0 && (
         <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from(totals).map(([cur, t]) => (
-            <Card key={cur} className="p-5">
-              <p className="text-label text-muted">Saved across active goals · {cur}</p>
-              <p className="text-figure tabular">{app.fmtMoney(t.saved, cur)}</p>
-              <p className="text-label text-muted tabular">of {app.fmtMoney(t.target, cur)} targeted</p>
-            </Card>
+            <div key={cur} className="ink-card rounded-3xl p-5 shadow-float">
+              <span className="ink-fx" aria-hidden />
+              <p className="eyebrow relative z-10 text-accent">Saved · {cur}</p>
+              <p className="relative z-10 mt-2 whitespace-nowrap text-[30px] font-bold leading-9 tracking-tight tabular">{app.fmtMoney(t.saved, cur)}</p>
+              <p className="relative z-10 text-label text-white/65 tabular">of {app.fmtMoney(t.target, cur)} across active goals</p>
+              <div className="relative z-10 mt-3">
+                <ProgressBar value={t.target ? Math.min(100, Math.floor((t.saved / t.target) * 100)) : 0} label={`Saved in ${cur}`} height={6} />
+              </div>
+            </div>
           ))}
         </div>
       )}
@@ -81,36 +87,34 @@ function Page({ app }: { app: AppView }) {
           />
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((g) => {
             const p = financialProgress(g.targetMinor!, txsForGoal(app.state.transactions, g.id));
+            const pace = goalPace(g, txsForGoal(app.state.transactions, g.id), app.today);
+            const tag = g.status === "paused" ? "Paused" : { reached: "Reached", no_deadline: "Saving", on_track: "On track", behind: "Behind", overdue: "Past date" }[pace.status];
             const left = g.deadline ? diffDays(app.today, g.deadline) : null;
             return (
-              <Card key={g.id} interactive className="p-5" onClick={() => ui.openFinancialGoal(g.id)}>
-                <div className="mb-3 flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-card">{g.title}</p>
-                    <p className="text-label text-muted">{g.category}</p>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap justify-end gap-1">
+              <GoalCard
+                key={g.id}
+                fluid
+                tag={tag}
+                eyebrow={g.category}
+                title={g.title}
+                line={`${app.fmtMoney(p.netMinor, g.currency!)} of ${app.fmtMoney(g.targetMinor!, g.currency!)}`}
+                percent={p.percent}
+                gradient={FINANCIAL_GRADIENT}
+                onClick={() => ui.openFinancialGoal(g.id)}
+                badges={
+                  <>
                     {g.pinned && <Badge tone="accent" icon={<Pin className="h-3 w-3" />}>Pinned</Badge>}
                     {top?.id === g.id && !g.pinned && <Badge tone="accent">On widget</Badge>}
                     {g.status === "paused" && <Badge tone="warning">Paused</Badge>}
                     <PriorityBadge priority={g.priority} />
-                  </div>
-                </div>
-                <div className="flex items-end justify-between">
-                  <p className="text-figure tabular">{app.fmtMoney(p.netMinor, g.currency!)}</p>
-                  <p className="pb-1 text-body text-muted tabular">/ {app.fmtMoney(g.targetMinor!, g.currency!)}</p>
-                </div>
-                <div className="my-3">
-                  <ProgressBar value={p.percent} tone={p.reached ? "success" : "accent"} label={`${g.title} progress`} />
-                </div>
-                <div className="flex items-center justify-between text-label text-muted">
-                  <span className="tabular">{p.percent}%{p.overfundedMinor > 0 && ` · +${app.fmtMoney(p.overfundedMinor, g.currency!)} over`}</span>
-                  <span className="tabular">{p.reached ? "Target reached" : `${app.fmtMoney(p.remainingMinor, g.currency!)} to go`}{left !== null && !p.reached ? ` · ${left < 0 ? `${-left}d overdue` : `${left}d left`}` : ""}</span>
-                </div>
-              </Card>
+                    {left !== null && !p.reached && <Badge tone={left < 0 ? "danger" : "neutral"}>{left < 0 ? `${-left}d overdue` : `${left}d left`}</Badge>}
+                  </>
+                }
+                footer={g.status === "active" ? <PaceNote pace={pace} fmt={(m) => app.fmtMoney(m, g.currency!)} fmtDate={(x) => app.fmtDate(x)} className="mt-3 flex flex-wrap items-center gap-2 text-label text-muted" /> : undefined}
+              />
             );
           })}
         </div>

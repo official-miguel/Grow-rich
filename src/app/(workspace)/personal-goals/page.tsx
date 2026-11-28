@@ -2,6 +2,7 @@
 
 import { Plus, Target } from "lucide-react";
 import { useState } from "react";
+import { GoalCard, PERSONAL_GRADIENT } from "@/components/goals/goal-card";
 import { PriorityBadge } from "@/components/goals/goal-bits";
 import { useUI } from "@/components/layout/ui-context";
 import { PageHeader } from "@/components/layout/page-header";
@@ -28,6 +29,7 @@ function Page({ app }: { app: AppView }) {
   return (
     <>
       <PageHeader
+        eyebrow="Goals"
         title="Personal Goals"
         subtitle="Progress only moves when you say it does."
         actions={
@@ -54,29 +56,27 @@ function Page({ app }: { app: AppView }) {
           />
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {shown.map((g) => {
             const p = personalProgress(g, app.state.progress);
             return (
-              <Card key={g.id} interactive className="p-5" onClick={() => ui.openPersonalGoal(g.id)}>
-                <div className="mb-3 flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-card">{g.title}</p>
-                    <p className="text-label text-muted">{g.category} · {g.measurement}</p>
-                  </div>
-                  <PriorityBadge priority={g.priority} />
-                </div>
-                <div className="mb-3">
-                  <ProgressBar value={p.percent} tone={p.done ? "success" : "accent"} label={`${g.title} progress`} />
-                </div>
-                <div className="flex items-center justify-between text-label text-muted">
-                  <span className="tabular">{p.label}</span>
-                  <span className="flex gap-1">
+              <GoalCard
+                key={g.id}
+                fluid
+                tag={p.done ? "Done" : g.measurement ?? "Goal"}
+                eyebrow={g.category}
+                title={g.title}
+                line={p.label}
+                percent={p.percent}
+                gradient={PERSONAL_GRADIENT}
+                onClick={() => ui.openPersonalGoal(g.id)}
+                badges={
+                  <>
+                    <PriorityBadge priority={g.priority} />
                     {g.deadline && <Badge>Due {app.fmtDate(g.deadline, { year: false })}</Badge>}
-                    <span className="tabular font-medium">{p.percent}%</span>
-                  </span>
-                </div>
-              </Card>
+                  </>
+                }
+              />
             );
           })}
         </div>

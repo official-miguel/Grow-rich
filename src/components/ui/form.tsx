@@ -4,7 +4,7 @@ import { forwardRef, useId, type InputHTMLAttributes, type ReactNode, type Selec
 import { cn } from "@/lib/cn";
 
 const control =
-  "w-full rounded-xl border border-line bg-bg px-3 text-body text-fg placeholder:text-muted/80 transition-colors duration-150 " +
+  "w-full rounded-full border border-line bg-bg px-4 text-body text-fg placeholder:text-muted/80 transition-colors duration-150 " +
   "hover:border-muted/60 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25 disabled:opacity-50";
 
 export function Field({ label, hint, error, children, htmlFor, className }: { label: string; hint?: string; error?: string; children: ReactNode; htmlFor?: string; className?: string }) {
@@ -53,7 +53,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   const iid = id ?? auto;
   return (
     <Field label={label} hint={hint} error={error} htmlFor={iid} className={wrapperClassName}>
-      <textarea ref={ref} id={iid} rows={3} aria-invalid={!!error} className={cn(control, "py-2 resize-none", error && "border-danger", className)} {...rest} />
+      <textarea ref={ref} id={iid} rows={3} aria-invalid={!!error} className={cn(control, "resize-none rounded-2xl py-2.5", error && "border-danger", className)} {...rest} />
     </Field>
   );
 });
@@ -89,7 +89,7 @@ export function Switch({ checked, onChange, label, description }: { checked: boo
         type="button"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200", checked ? "bg-success" : "bg-line")}
+        className={cn("relative h-7 w-12 shrink-0 rounded-full transition-colors duration-200", checked ? "bg-accent" : "bg-line")}
       >
         <span className={cn("absolute top-0.5 left-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform duration-200", checked && "translate-x-5")} />
       </button>
@@ -99,7 +99,7 @@ export function Switch({ checked, onChange, label, description }: { checked: boo
 
 export function Segmented<T extends string>({ value, onChange, options, label, size = "md" }: { value: T; onChange: (v: T) => void; options: { value: T; label: ReactNode; aria?: string }[]; label: string; size?: "sm" | "md" }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-xl bg-surface p-0.5">
+    <div role="radiogroup" aria-label={label} className="hide-scrollbar inline-flex max-w-full overflow-x-auto rounded-full bg-surface p-1">
       {options.map((o) => (
         <button
           key={o.value}
@@ -109,8 +109,8 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
           aria-label={o.aria}
           onClick={() => onChange(o.value)}
           className={cn(
-            "rounded-[10px] font-medium transition-all duration-150",
-            size === "sm" ? "px-2.5 py-1 text-label" : "px-3 py-1.5 text-body",
+            "shrink-0 whitespace-nowrap rounded-full font-medium transition-all duration-150",
+            size === "sm" ? "px-3 py-1 text-label" : "px-4 py-1.5 text-body",
             value === o.value ? "bg-elevated text-fg shadow-card" : "text-muted hover:text-fg",
           )}
         >

@@ -3,6 +3,7 @@
 import { CalendarPlus, ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ActivityRow } from "@/components/activities/activity-row";
+import { DayPlan } from "@/components/activities/day-plan";
 import { QuickAdd } from "@/components/activities/quick-add";
 import { useUI } from "@/components/layout/ui-context";
 import { PageHeader } from "@/components/layout/page-header";
@@ -80,6 +81,7 @@ function Activities({ app }: { app: AppView }) {
   return (
     <>
       <PageHeader
+        eyebrow="Plan"
         title="Activities"
         subtitle="Your scheduled commitments, in order."
         actions={
@@ -118,10 +120,10 @@ function Activities({ app }: { app: AppView }) {
         </div>
       </div>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h2 className="text-section">{heading}</h2>
+        <h2 className="text-[22px] font-bold leading-8 tracking-tight">{heading}</h2>
         <div className="relative ml-auto w-full sm:w-64">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" aria-hidden />
-          <input aria-label="Search activities" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="h-10 w-full rounded-xl border border-line bg-bg pl-9 pr-3 text-body focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25" />
+          <input aria-label="Search activities" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search" className="h-10 w-full rounded-full border border-line bg-bg pl-9 pr-4 text-body focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25" />
         </div>
       </div>
 
@@ -131,7 +133,7 @@ function Activities({ app }: { app: AppView }) {
           {eachDay(range[0], range[1]).map((d) => {
             const list = filtered.filter((o) => o.date === d);
             return (
-              <Card key={d} className={cn("p-3", d === app.today && "ring-2 ring-accent/40")}>
+              <Card key={d} className={cn("p-3", d === app.today && "border-accent ring-2 ring-accent/40")}>
                 <button className="mb-2 flex w-full items-baseline justify-between text-left" onClick={() => { setDate(d); changeView("day"); }}>
                   <span className="text-body font-semibold">{weekdayName(new Date(d + "T00:00:00Z").getUTCDay(), true)}</span>
                   <span className="text-label text-muted tabular">{parseDate(d).d}</span>
@@ -170,17 +172,7 @@ function DayList({ app, items, date, q }: { app: AppView; items: ReturnType<type
       </Card>
     );
   }
-  return (
-    <Card className="p-3">
-      <ul className="space-y-0.5">
-        {items.map((o) => (
-          <li key={o.id}>
-            <ActivityRow app={app} o={o} />
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
+  return <DayPlan app={app} items={items} footer={date === app.today} />;
 }
 
 function ListView({ app, items, q }: { app: AppView; items: ReturnType<typeof occurrencesBetween>; q: string }) {
@@ -197,10 +189,10 @@ function ListView({ app, items, q }: { app: AppView; items: ReturnType<typeof oc
   return (
     <div className="space-y-4">
       {Array.from(groups).map(([d, list]) => (
-        <Card key={d} className="p-3">
-          <h3 className="px-2 pb-1 text-body font-semibold">{d === app.today ? "Today" : formatLongDate(d)}</h3>
-          <ul className="space-y-0.5">{list.map((o) => <li key={o.id}><ActivityRow app={app} o={o} /></li>)}</ul>
-        </Card>
+        <section key={d} aria-label={d === app.today ? "Today" : formatLongDate(d)}>
+          <h3 className="mb-2 text-[17px] font-bold tracking-tight">{d === app.today ? "Today" : formatLongDate(d)}</h3>
+          <DayPlan app={app} items={list} footer={false} />
+        </section>
       ))}
     </div>
   );
@@ -217,7 +209,7 @@ function MonthGrid({ app, items, range, cursor, onPick }: { app: AppView; items:
           const list = items.filter((o) => o.date === d && o.state !== "cancelled" && o.state !== "rescheduled");
           const inMonth = parseDate(d).m === parseDate(cursor).m;
           return (
-            <button key={d} onClick={() => onPick(d)} aria-label={`${formatLongDate(d)}: ${list.length} activities`} className={cn("flex min-h-[64px] flex-col items-start rounded-xl border border-line p-1.5 text-left hover:bg-surface sm:min-h-[84px]", !inMonth && "opacity-40", d === app.today && "border-accent")}>
+            <button key={d} onClick={() => onPick(d)} aria-label={`${formatLongDate(d)}: ${list.length} activities`} className={cn("flex min-h-[64px] flex-col items-start rounded-2xl border border-line p-1.5 text-left transition-colors hover:bg-surface sm:min-h-[84px]", !inMonth && "opacity-40", d === app.today && "border-accent bg-accent/5")}>
               <span className={cn("tabular text-label font-medium", d === app.today && "rounded-full bg-accent px-1.5 text-accent-fg")}>{parseDate(d).d}</span>
               <span className="mt-auto hidden w-full space-y-0.5 sm:block">
                 {list.slice(0, 2).map((o) => (
