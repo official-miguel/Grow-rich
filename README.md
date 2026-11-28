@@ -13,7 +13,7 @@ To rename the app, change `APP_NAME` in `src/components/layout/providers.tsx` (p
 ```bash
 npm install
 npm run dev          # http://localhost:3000
-npm test             # 158 tests (domain, SQL + sync + push on a real Postgres engine, UI)
+npm test             # 169 tests (domain, SQL + sync + push on a real Postgres engine, UI)
 npm run typecheck && npm run lint && npm run build
 ```
 
@@ -72,6 +72,21 @@ The bar at the top of Overview, Activities and the large widget adds an activity
 `Gym 6-7pm every mon wed fri !high remind 15m @Fitness` · `Call bank tomorrow 10am` · `Run 6am for 45m daily` · `Report fri !critical` · `Rent monthly optional`
 
 Time (`6pm`, `18:30`, `6-7pm`, `at 6`, `for 2h`), date (`today`, `tomorrow`, `fri`, `next fri`, `2026-12-01`), repeat (`daily`, `weekdays`, `weekly`, `monthly`, `every mon wed`), `optional`/`required`, `!critical|high|medium|low`, `remind 10m`/`no reminder`, `@place`. No end time means the normal deadline rule (end of day), not a one-hour block. A bare `at 6` reads 1–6 as evening and 7–11 as morning; say `7pm` to be explicit. Typing a title also offers **earlier activities to repeat**: pick one and it keeps its time, length, priority, place, reminder and repeat, and anything else you type overrides it. A finished or missed one-off activity has **Do again tomorrow**. The parser is `src/features/activities/quick-add.ts` (pure, tested); creation goes through the same `createActivity` rules as the full form.
+
+### Things the app does for you
+
+The design rule is **do it automatically, or make it one tap**. Nothing below changes your records behind your back: the app computes, suggests and pre-fills, and you confirm.
+
+| What | How it saves you effort |
+|---|---|
+| Quick add (press **N** anywhere) | One line creates an activity; see "Quick add" above. N opens it from any page, and it is ignored while you are typing in a field or have a dialog open. |
+| Starter routines | On a new, empty app: one tap adds a routine (plan and wrap up, exercise, money check-in, weekly review). They are all optional, so they never touch the chain until you make one required. |
+| Day-at-risk push | The evening warning described under Push notifications. |
+| Weekly review | Every week Overview shows last week by itself: done vs missed, change on the week before, green/red days, best and hardest day, the activity you miss most, one suggestion. Nothing to fill in; "Got it" hides it until next week. |
+| Goal pace | A savings goal says whether it is on track, behind or past its date, what a week of saving needs, and when the current pace would finish it. Computed from the ledger only. |
+| One-tap contributions | The Add money form offers "Needed per week", "Same as last time" and "The rest". They only fill the amount field; nothing is recorded until you press Record. Money is never moved automatically. |
+| Do again tomorrow | One tap re-creates a finished or missed one-off activity for tomorrow. |
+| Backfill and recurrence | Recurring activities create themselves 60 days ahead; days you did not open the app are back-filled honestly. |
 
 ### Product decisions (documented, deliberate)
 
@@ -148,7 +163,7 @@ How it works: the browser registers an FCM token (`register_push_token`, owner-o
 
 ## Testing report
 
-Run `npm test` (the two database suites take a few minutes). Latest run: **158 tests passing** in 15 files.
+Run `npm test` (the two database suites take a few minutes). Latest run: **169 tests passing** in 16 files.
 
 | Area | What is verified |
 |---|---|

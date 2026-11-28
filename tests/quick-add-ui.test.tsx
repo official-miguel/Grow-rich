@@ -28,6 +28,31 @@ async function mount() {
   return { store, baseline };
 }
 
+describe("press N to add", () => {
+  it("opens quick add from anywhere, but not while typing or over another dialog", async () => {
+    const { store } = await import("@/lib/store/store");
+    const { GlobalOverlays } = await import("@/components/layout/global-overlays");
+    const { UIProvider } = await import("@/components/layout/ui-context");
+    const { ToastProvider } = await import("@/components/ui/toast");
+    store.init();
+    render(
+      <ToastProvider>
+        <UIProvider>
+          <input aria-label="elsewhere" />
+          <GlobalOverlays />
+        </UIProvider>
+      </ToastProvider>,
+    );
+    const field = screen.getByLabelText("elsewhere");
+    fireEvent.keyDown(field, { key: "n" });
+    expect(screen.queryByRole("dialog")).toBeNull(); // typing an n in a field is just typing
+    fireEvent.keyDown(document.body, { key: "n", ctrlKey: true });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.keyDown(document.body, { key: "n" });
+    expect(await screen.findByRole("dialog", { name: /Quick add/ })).toBeTruthy();
+  });
+});
+
 describe("quick add bar", () => {
   it("shows what it understood before adding, then creates the activity on Enter and clears itself", async () => {
     const { store, baseline } = await mount();

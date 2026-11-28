@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import { ActivityDetail } from "@/components/activities/activity-detail";
 import { ActivityForm } from "@/components/activities/activity-form";
+import { QuickAdd } from "@/components/activities/quick-add";
 import { ChainCalendar, StreakStats } from "@/components/consistency/chain-calendar";
 import { FinancialGoalDetail } from "@/components/goals/financial-detail";
 import { FinancialGoalForm, TransactionForm } from "@/components/goals/financial-forms";
@@ -13,10 +15,28 @@ import { useUI } from "./ui-context";
 /** One mount point for every dialog/drawer, shared by the widget and the full workspace. */
 export function GlobalOverlays() {
   const app = useApp();
-  const { ui, close } = useUI();
+  const { ui, close, openQuickAdd } = useUI();
+
+  // Press N anywhere (not while typing, not over another dialog) to add something at once.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "n" || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.repeat) return;
+      const t = e.target as HTMLElement | null;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      e.preventDefault();
+      openQuickAdd();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [openQuickAdd]);
+
   if (!app) return null;
   return (
     <>
+      <Overlay open={ui.quickAdd} onClose={() => close("quickAdd")} title="Quick add" description="One line is enough. Press Enter to add." size="sm">
+        {ui.quickAdd && <QuickAdd app={app} onAdded={() => close("quickAdd")} />}
+      </Overlay>
       <ActivityDetail app={app} />
       <ActivityForm app={app} />
       <FinancialGoalDetail app={app} />

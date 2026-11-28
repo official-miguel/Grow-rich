@@ -9,7 +9,7 @@ import { useUI } from "@/components/layout/ui-context";
 import { useActions } from "@/hooks/use-actions";
 import type { AppView } from "@/hooks/use-app";
 import { CURRENCIES, minorToDecimalString, parseMoney } from "@/lib/currency";
-import { txsForGoal, financialProgress } from "@/features/financial-goals/calc";
+import { txsForGoal, financialProgress, goalPace } from "@/features/financial-goals/calc";
 import type { Priority } from "@/types";
 
 export const GOAL_CATEGORIES = ["General", "Equipment", "Home", "Travel", "Education", "Safety", "Vehicle", "Business", "Other"];
@@ -151,7 +151,16 @@ export function TransactionForm({ app }: { app: AppView }) {
 
   if (!goal) return <Overlay open={false} onClose={() => {}} title="">{null}</Overlay>;
   const cur = goal.currency!;
-  const progress = financialProgress(goal.targetMinor!, txsForGoal(app.state.transactions, goal.id));
+  const goalTxs = txsForGoal(app.state.transactions, goal.id);
+  const progress = financialProgress(goal.targetMinor!, goalTxs);
+  const pace = goalPace(goal, goalTxs, app.today);
+  // One-tap amounts for a contribution. They only fill the field: nothing is recorded until you press Record.
+  const quick: Array<{ label: string; minor: number }> = [];
+  if (type === "contribution") {
+    if (pace.suggestedMinor) quick.push({ label: pace.neededPerWeekMinor ? "Needed per week" : "Same as last time", minor: pace.suggestedMinor });
+    if (pace.lastContributionMinor && pace.lastContributionMinor !== pace.suggestedMinor) quick.push({ label: "Same as last time", minor: pace.lastContributionMinor });
+    if (progress.remainingMinor > 0 && !quick.some((q) => q.minor === progress.remainingMinor)) quick.push({ label: "The rest", minor: progress.remainingMinor });
+  }
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -204,6 +213,20 @@ export function TransactionForm({ app }: { app: AppView }) {
           )}
           <Input label={`Amount (${cur})`} inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} error={errors.amount} placeholder="0.00" className="tabular" wrapperClassName={type === "adjustment" ? "" : "col-span-2"} data-autofocus />
         </div>
+        {quick.length > 0 && (
+          <div className="-mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Suggested amounts">
+            {quick.map((q) => (
+              <button
+                key={q.label}
+                type="button"
+                onClick={() => (setAmount(minorToDecimalString(q.minor, cur)), setErrors({}))}
+                className="rounded-full border border-line bg-surface px-2.5 py-1 text-label text-fg transition-colors hover:border-accent hover:text-accent"
+              >
+                {q.label} <span className="tabular text-muted">{app.fmtMoney(q.minor, cur)}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <Input label="Date" type="date" max={app.today} value={date} onChange={(e) => setDate(e.target.value)} error={errors.date} />
         <Input label="Note (optional)" value={desc} onChange={(e) => setDesc(e.target.value)} maxLength={300} />
         <p className="text-label text-muted">Confirmed entries are never edited. If you make a mistake, reverse it and a correction is added to the history.</p>

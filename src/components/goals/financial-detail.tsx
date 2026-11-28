@@ -8,11 +8,11 @@ import { ConfirmDialog, Overlay } from "@/components/ui/overlay";
 import { useUI } from "@/components/layout/ui-context";
 import { useActions } from "@/hooks/use-actions";
 import type { AppView } from "@/hooks/use-app";
-import { financialProgress, txsForGoal } from "@/features/financial-goals/calc";
+import { financialProgress, goalPace, txsForGoal } from "@/features/financial-goals/calc";
 import { diffDays } from "@/lib/dates";
 import { cn } from "@/lib/cn";
 import type { FinancialTransaction } from "@/types";
-import { PriorityBadge } from "./goal-bits";
+import { PaceNote, PriorityBadge } from "./goal-bits";
 
 const txMeta = {
   contribution: { label: "Contribution", icon: ArrowUpRight, tone: "text-success" },
@@ -38,6 +38,7 @@ export function FinancialGoalDetail({ app }: { app: AppView }) {
   const p = financialProgress(goal.targetMinor!, txs);
   const sorted = [...txs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
   const reversedIds = new Set(txs.filter((t) => t.reversesId).map((t) => t.reversesId));
+  const pace = goalPace(goal, txs, app.today);
   const left = goal.deadline ? diffDays(app.today, goal.deadline) : null;
   const active = goal.status === "active";
 
@@ -104,6 +105,8 @@ export function FinancialGoalDetail({ app }: { app: AppView }) {
               <span className="tabular text-muted">{p.reached ? (p.overfundedMinor > 0 ? `Exceeded by ${app.fmtMoney(p.overfundedMinor, cur)}` : "Target reached") : `${app.fmtMoney(p.remainingMinor, cur)} to go`}</span>
             </div>
           </div>
+
+          {active && <PaceNote pace={pace} fmt={(m) => app.fmtMoney(m, cur)} fmtDate={(d) => app.fmtDate(d)} />}
 
           <div className="flex flex-wrap gap-2">
             <PriorityBadge priority={goal.priority} />

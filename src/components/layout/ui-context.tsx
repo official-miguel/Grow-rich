@@ -7,6 +7,7 @@ export interface UIState {
   financialGoalId: string | null;
   personalGoalId: string | null;
   chainOpen: boolean;
+  quickAdd: boolean;
   chainDate: string | null;
   activityForm: { mode: "create" | "edit"; date?: string; occurrenceId?: string; goalId?: string } | null;
   financialForm: { goalId?: string } | null;
@@ -20,6 +21,7 @@ const EMPTY: UIState = {
   financialGoalId: null,
   personalGoalId: null,
   chainOpen: false,
+  quickAdd: false,
   chainDate: null,
   activityForm: null,
   financialForm: null,
@@ -34,6 +36,7 @@ interface UIApi {
   openFinancialGoal: (id: string) => void;
   openPersonalGoal: (id: string) => void;
   openChain: (date?: string) => void;
+  openQuickAdd: () => void;
   openActivityForm: (o?: UIState["activityForm"]) => void;
   openFinancialForm: (goalId?: string) => void;
   openPersonalForm: (goalId?: string) => void;
@@ -53,6 +56,7 @@ export function UIProvider({ children }: { children: ReactNode }) {
       openActivity: (id) => set({ activityId: id }),
       openFinancialGoal: (id) => set({ financialGoalId: id }),
       openPersonalGoal: (id) => set({ personalGoalId: id }),
+      openQuickAdd: () => set({ quickAdd: true }),
       openChain: (date) => set({ chainOpen: true, chainDate: date ?? null }),
       openActivityForm: (o) => set({ activityForm: o ?? { mode: "create" } }),
       openFinancialForm: (goalId) => set({ financialForm: { goalId } }),

@@ -24,7 +24,7 @@ function repeatLabel(r: Recurrence): string | null {
  * One line adds an activity: "Gym 6-7pm every mon wed fri !high". What was understood is shown as chips before anything
  * is created, and starting to type a title offers earlier activities to repeat in one step.
  */
-export function QuickAdd({ app, className, autoFocus }: { app: AppView; className?: string; autoFocus?: boolean }) {
+export function QuickAdd({ app, className, autoFocus, onAdded }: { app: AppView; className?: string; autoFocus?: boolean; onAdded?: () => void }) {
   const actions = useActions();
   const toast = useToast();
   const [text, setText] = useState("");
@@ -70,6 +70,7 @@ export function QuickAdd({ app, className, autoFocus }: { app: AppView; classNam
     }
     toast.success(`Added “${input.title}” · ${dateLabel(input.startDate)} ${app.fmtTime(input.startTime)}`);
     reset();
+    onAdded?.();
   }
 
   return (
@@ -79,6 +80,7 @@ export function QuickAdd({ app, className, autoFocus }: { app: AppView; classNam
         <input
           value={text}
           autoFocus={autoFocus}
+          data-autofocus
           onChange={(e) => {
             setText(e.target.value);
             setError("");

@@ -2,13 +2,17 @@
 
 import { CalendarPlus, ChevronRight, Flame, Plus, Sparkles, Trophy, Wallet } from "lucide-react";
 import { QuickAdd } from "@/components/activities/quick-add";
+import { StarterPacks } from "@/components/activities/starter-packs";
+import { WeeklyReviewCard } from "@/components/insights/weekly-review";
 import { ActivityRow } from "@/components/activities/activity-row";
 import { STATUS_META } from "@/components/consistency/chain-calendar";
 import { useUI } from "@/components/layout/ui-context";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { PaceNote } from "@/components/goals/goal-bits";
 import { Badge, Card, EmptyState, ProgressBar, Ring } from "@/components/ui/misc";
 import { useApp } from "@/hooks/use-app";
+import { goalPace, txsForGoal } from "@/features/financial-goals/calc";
 import { useDashboard } from "@/hooks/use-dashboard";
 import { store } from "@/lib/store/store";
 import { formatLongDate, greetingFor } from "@/lib/dates";
@@ -40,19 +44,23 @@ function Overview({ app }: { app: NonNullable<ReturnType<typeof useApp>> }) {
       <QuickAdd app={app} className="mb-6" />
 
       {d.isEmpty && (
-        <Card className="mb-6 flex flex-col items-start gap-3 bg-accent/5 p-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-card">Welcome to Grow Rich</p>
-            <p className="text-body text-muted">Add an activity or a goal to begin, or explore with clearly-labelled demo data first.</p>
+        <Card className="mb-6 space-y-4 bg-accent/5 p-6">
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-card">Welcome to Grow Rich</p>
+              <p className="text-body text-muted">Type a line above to add your first activity, pick a routine below, or explore with clearly-labelled demo data first.</p>
+            </div>
+            <Button variant="secondary" icon={<Sparkles className="h-4 w-4" />} onClick={() => store.switchWorkspace("demo")}>
+              Explore demo data
+            </Button>
           </div>
-          <Button variant="secondary" icon={<Sparkles className="h-4 w-4" />} onClick={() => store.switchWorkspace("demo")}>
-            Explore demo data
-          </Button>
+          <StarterPacks app={app} />
         </Card>
       )}
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          <WeeklyReviewCard app={app} />
           <Card className="p-6">
             <div className="mb-4 flex items-center justify-between gap-4">
               <div className="flex items-center gap-4">
@@ -120,6 +128,7 @@ function Overview({ app }: { app: NonNullable<ReturnType<typeof useApp>> }) {
                 <p className="mb-3 text-label text-muted">remaining of {app.fmtMoney(d.goal.targetMinor!, d.goal.currency!)}</p>
                 <ProgressBar value={d.goalProgress.percent} tone={d.goalProgress.reached ? "success" : "accent"} label={`${d.goal.title} progress`} height={10} />
                 <p className="mt-2 text-label text-muted tabular">{d.goalProgress.percent}% saved{d.goal.deadline ? ` · by ${app.fmtDate(d.goal.deadline)}` : ""}</p>
+                <PaceNote className="mt-2 flex flex-wrap items-center gap-2 text-label text-muted" pace={goalPace(d.goal, txsForGoal(app.state.transactions, d.goal.id), app.today)} fmt={(m) => app.fmtMoney(m, d.goal!.currency!)} fmtDate={(x) => app.fmtDate(x)} />
               </Card>
             ) : (
               <Card className="p-6">
